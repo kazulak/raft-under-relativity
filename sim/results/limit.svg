@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="system-ui,sans-serif" font-size="12"><rect width="760" height="420" fill="#ffffff"/><text x="16" y="28" font-size="17" font-weight="600" fill="#191919">The proved limits are where the simulator starts to fail</text><text x="16" y="48" fill="#666666">Longest lease without a bad read, as a share of T. Perfect clocks; a schedule that leaves almost no slack.</text>
+<path d="M56 368.0H736" stroke="#e4e4e4"/><text x="48" y="372.0" text-anchor="end" fill="#666666">0%</text>
+<path d="M56 302.0H736" stroke="#e4e4e4"/><text x="48" y="306.0" text-anchor="end" fill="#666666">25%</text>
+<path d="M56 236.0H736" stroke="#e4e4e4"/><text x="48" y="240.0" text-anchor="end" fill="#666666">50%</text>
+<path d="M56 170.0H736" stroke="#e4e4e4"/><text x="48" y="174.0" text-anchor="end" fill="#666666">75%</text>
+<path d="M56 104.0H736" stroke="#e4e4e4"/><text x="48" y="108.0" text-anchor="end" fill="#666666">100%</text>
+<text x="56.0" y="388" text-anchor="middle" fill="#666666">0</text>
+<text x="131.6" y="388" text-anchor="middle" fill="#666666">0.1</text>
+<text x="207.1" y="388" text-anchor="middle" fill="#666666">0.2</text>
+<text x="282.7" y="388" text-anchor="middle" fill="#666666">0.3</text>
+<text x="358.2" y="388" text-anchor="middle" fill="#666666">0.4</text>
+<text x="433.8" y="388" text-anchor="middle" fill="#666666">0.5</text>
+<text x="509.3" y="388" text-anchor="middle" fill="#666666">0.6</text>
+<text x="584.9" y="388" text-anchor="middle" fill="#666666">0.7</text>
+<text x="660.4" y="388" text-anchor="middle" fill="#666666">0.8</text>
+<text x="736.0" y="388" text-anchor="middle" fill="#666666">0.9</text>
+<text x="396" y="408" text-anchor="middle" fill="#666666">Speed of the leader (fraction of light speed)</text>
+<path d="M16 72h18" stroke="#257de0" stroke-width="3"/><text x="40" y="76" fill="#191919">No disputed read: measured</text>
+<path d="M56.0 102.8L131.6 128.1L207.1 151.6L282.7 173.7L358.2 193.8L433.8 214.8L509.3 235.3L584.9 256.8L660.4 279.8L736.0 307.3L736.0 307.3L660.4 279.8L584.9 256.8L509.3 235.3L433.8 214.8L358.2 193.8L282.7 173.7L207.1 151.6L131.6 128.1L56.0 102.8Z" fill="#257de0" opacity=".14"/><path d="M56.0 102.8L131.6 128.1L207.1 151.6L282.7 173.7L358.2 193.8L433.8 214.8L509.3 235.3L584.9 256.8L660.4 279.8L736.0 307.3" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="56.0" cy="102.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>No disputed read: measured: 100.4% at 0.000</title></circle>
+<circle cx="131.6" cy="128.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>No disputed read: measured: 90.9% at 0.100</title></circle>
+<circle cx="207.1" cy="151.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>No disputed read: measured: 82.0% at 0.200</title></circle>
+<circle cx="282.7" cy="173.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>No disputed read: measured: 73.6% at 0.300</title></circle>
+<circle cx="358.2" cy="193.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>No disputed read: measured: 66.0% at 0.400</title></circle>
+<circle cx="433.8" cy="214.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>No disputed read: measured: 58.0% at 0.500</title></circle>
+<circle cx="509.3" cy="235.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>No disputed read: measured: 50.3% at 0.600</title></circle>
+<circle cx="584.9" cy="256.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>No disputed read: measured: 42.1% at 0.700</title></circle>
+<circle cx="660.4" cy="279.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>No disputed read: measured: 33.4% at 0.800</title></circle>
+<circle cx="736.0" cy="307.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>No disputed read: measured: 23.0% at 0.900</title></circle>
+<path d="M223.79999999999998 72h18" stroke="#f47230" stroke-width="3"/><text x="247.79999999999998" y="76" fill="#191919">1/k</text>
+<path d="M56.0 104.0L131.6 129.2L207.1 152.4L282.7 174.3L358.2 195.2L433.8 215.6L509.3 236.0L584.9 257.1L660.4 280.0L736.0 307.4L736.0 307.4L660.4 280.0L584.9 257.1L509.3 236.0L433.8 215.6L358.2 195.2L282.7 174.3L207.1 152.4L131.6 129.2L56.0 104.0Z" fill="#f47230" opacity=".14"/><path d="M56.0 104.0L131.6 129.2L207.1 152.4L282.7 174.3L358.2 195.2L433.8 215.6L509.3 236.0L584.9 257.1L660.4 280.0L736.0 307.4" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="56.0" cy="104.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1/k: 100.0% at 0.000</title></circle>
+<circle cx="131.6" cy="129.2" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1/k: 90.5% at 0.100</title></circle>
+<circle cx="207.1" cy="152.4" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1/k: 81.6% at 0.200</title></circle>
+<circle cx="282.7" cy="174.3" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1/k: 73.4% at 0.300</title></circle>
+<circle cx="358.2" cy="195.2" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1/k: 65.5% at 0.400</title></circle>
+<circle cx="433.8" cy="215.6" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1/k: 57.7% at 0.500</title></circle>
+<circle cx="509.3" cy="236.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1/k: 50.0% at 0.600</title></circle>
+<circle cx="584.9" cy="257.1" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1/k: 42.0% at 0.700</title></circle>
+<circle cx="660.4" cy="280.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1/k: 33.3% at 0.800</title></circle>
+<circle cx="736.0" cy="307.4" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1/k: 22.9% at 0.900</title></circle>
+<path d="M286.7 72h18" stroke="#00b894" stroke-width="3"/><text x="310.7" y="76" fill="#191919">No read stale for all: measured</text>
+<path d="M56.0 102.8L131.6 104.2L207.1 108.2L282.7 115.0L358.2 124.9L433.8 138.3L509.3 155.6L584.9 178.2L660.4 208.3L736.0 251.7L736.0 251.7L660.4 208.3L584.9 178.2L509.3 155.6L433.8 138.3L358.2 124.9L282.7 115.0L207.1 108.2L131.6 104.2L56.0 102.8Z" fill="#00b894" opacity=".14"/><path d="M56.0 102.8L131.6 104.2L207.1 108.2L282.7 115.0L358.2 124.9L433.8 138.3L509.3 155.6L584.9 178.2L660.4 208.3L736.0 251.7" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="56.0" cy="102.8" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>No read stale for all: measured: 100.4% at 0.000</title></circle>
+<circle cx="131.6" cy="104.2" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>No read stale for all: measured: 99.9% at 0.100</title></circle>
+<circle cx="207.1" cy="108.2" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>No read stale for all: measured: 98.4% at 0.200</title></circle>
+<circle cx="282.7" cy="115.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>No read stale for all: measured: 95.8% at 0.300</title></circle>
+<circle cx="358.2" cy="124.9" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>No read stale for all: measured: 92.1% at 0.400</title></circle>
+<circle cx="433.8" cy="138.3" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>No read stale for all: measured: 87.0% at 0.500</title></circle>
+<circle cx="509.3" cy="155.6" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>No read stale for all: measured: 80.5% at 0.600</title></circle>
+<circle cx="584.9" cy="178.2" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>No read stale for all: measured: 71.9% at 0.700</title></circle>
+<circle cx="660.4" cy="208.3" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>No read stale for all: measured: 60.5% at 0.800</title></circle>
+<circle cx="736.0" cy="251.7" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>No read stale for all: measured: 44.1% at 0.900</title></circle>
+<path d="M526 72h18" stroke="#f2a600" stroke-width="3"/><text x="550" y="76" fill="#191919">1/gamma</text>
+<path d="M56.0 104.0L131.6 105.3L207.1 109.3L282.7 116.2L358.2 126.0L433.8 139.4L509.3 156.8L584.9 179.5L660.4 209.6L736.0 252.9L736.0 252.9L660.4 209.6L584.9 179.5L509.3 156.8L433.8 139.4L358.2 126.0L282.7 116.2L207.1 109.3L131.6 105.3L56.0 104.0Z" fill="#f2a600" opacity=".14"/><path d="M56.0 104.0L131.6 105.3L207.1 109.3L282.7 116.2L358.2 126.0L433.8 139.4L509.3 156.8L584.9 179.5L660.4 209.6L736.0 252.9" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="56.0" cy="104.0" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>1/gamma: 100.0% at 0.000</title></circle>
+<circle cx="131.6" cy="105.3" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>1/gamma: 99.5% at 0.100</title></circle>
+<circle cx="207.1" cy="109.3" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>1/gamma: 98.0% at 0.200</title></circle>
+<circle cx="282.7" cy="116.2" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>1/gamma: 95.4% at 0.300</title></circle>
+<circle cx="358.2" cy="126.0" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>1/gamma: 91.7% at 0.400</title></circle>
+<circle cx="433.8" cy="139.4" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>1/gamma: 86.6% at 0.500</title></circle>
+<circle cx="509.3" cy="156.8" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>1/gamma: 80.0% at 0.600</title></circle>
+<circle cx="584.9" cy="179.5" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>1/gamma: 71.4% at 0.700</title></circle>
+<circle cx="660.4" cy="209.6" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>1/gamma: 60.0% at 0.800</title></circle>
+<circle cx="736.0" cy="252.9" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>1/gamma: 43.6% at 0.900</title></circle>
+</svg>

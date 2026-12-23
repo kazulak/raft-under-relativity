@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="system-ui,sans-serif" font-size="12"><rect width="760" height="420" fill="#ffffff"/><text x="16" y="28" font-size="17" font-weight="600" fill="#191919">A fast leader: old reads that only some observers see</text><text x="16" y="48" fill="#666666">Share of runs with at least one such read. Perfect clocks; the leader flies past at constant speed and loses contact.</text>
+<path d="M56 368.0H736" stroke="#e4e4e4"/><text x="48" y="372.0" text-anchor="end" fill="#666666">0%</text>
+<path d="M56 302.0H736" stroke="#e4e4e4"/><text x="48" y="306.0" text-anchor="end" fill="#666666">25%</text>
+<path d="M56 236.0H736" stroke="#e4e4e4"/><text x="48" y="240.0" text-anchor="end" fill="#666666">50%</text>
+<path d="M56 170.0H736" stroke="#e4e4e4"/><text x="48" y="174.0" text-anchor="end" fill="#666666">75%</text>
+<path d="M56 104.0H736" stroke="#e4e4e4"/><text x="48" y="108.0" text-anchor="end" fill="#666666">100%</text>
+<text x="56.0" y="388" text-anchor="middle" fill="#666666">0</text>
+<text x="131.6" y="388" text-anchor="middle" fill="#666666">0.1</text>
+<text x="207.1" y="388" text-anchor="middle" fill="#666666">0.2</text>
+<text x="282.7" y="388" text-anchor="middle" fill="#666666">0.3</text>
+<text x="358.2" y="388" text-anchor="middle" fill="#666666">0.4</text>
+<text x="433.8" y="388" text-anchor="middle" fill="#666666">0.5</text>
+<text x="509.3" y="388" text-anchor="middle" fill="#666666">0.6</text>
+<text x="584.9" y="388" text-anchor="middle" fill="#666666">0.7</text>
+<text x="660.4" y="388" text-anchor="middle" fill="#666666">0.8</text>
+<text x="736.0" y="388" text-anchor="middle" fill="#666666">0.9</text>
+<text x="396" y="408" text-anchor="middle" fill="#666666">Speed of the leader (fraction of light speed)</text>
+<path d="M16 72h18" stroke="#257de0" stroke-width="3"/><text x="40" y="76" fill="#191919">Lease T: observers disagree</text>
+<path d="M56.0 367.0L131.6 367.0L207.1 367.0L282.7 341.1L358.2 311.9L433.8 233.9L509.3 150.6L584.9 131.2L660.4 112.9L736.0 104.6L736.0 107.1L660.4 119.8L584.9 141.9L509.3 163.6L433.8 250.2L358.2 324.7L282.7 350.2L207.1 368.0L131.6 368.0L56.0 368.0Z" fill="#257de0" opacity=".14"/><path d="M56.0 368.0L131.6 368.0L207.1 368.0L282.7 346.1L358.2 318.6L433.8 242.1L509.3 156.8L584.9 136.2L660.4 115.9L736.0 105.3" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="56.0" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 0.0% at 0.000</title></circle>
+<circle cx="131.6" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 0.0% at 0.100</title></circle>
+<circle cx="207.1" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 0.0% at 0.200</title></circle>
+<circle cx="282.7" cy="346.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 8.3% at 0.300</title></circle>
+<circle cx="358.2" cy="318.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 18.7% at 0.400</title></circle>
+<circle cx="433.8" cy="242.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 47.7% at 0.500</title></circle>
+<circle cx="509.3" cy="156.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 80.0% at 0.600</title></circle>
+<circle cx="584.9" cy="136.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 87.8% at 0.700</title></circle>
+<circle cx="660.4" cy="115.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 95.5% at 0.800</title></circle>
+<circle cx="736.0" cy="105.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 99.5% at 0.900</title></circle>
+<path d="M230.1 72h18" stroke="#f47230" stroke-width="3"/><text x="254.1" y="76" fill="#191919">Lease T: stale for all</text>
+<path d="M56.0 367.0L131.6 367.0L207.1 367.0L282.7 367.0L358.2 367.0L433.8 367.0L509.3 367.0L584.9 367.0L660.4 367.0L736.0 367.0L736.0 368.0L660.4 368.0L584.9 368.0L509.3 368.0L433.8 368.0L358.2 368.0L282.7 368.0L207.1 368.0L131.6 368.0L56.0 368.0Z" fill="#f47230" opacity=".14"/><path d="M56.0 368.0L131.6 368.0L207.1 368.0L282.7 368.0L358.2 368.0L433.8 368.0L509.3 368.0L584.9 368.0L660.4 368.0L736.0 368.0" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="56.0" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T: stale for all: 0.0% at 0.000</title></circle>
+<circle cx="131.6" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T: stale for all: 0.0% at 0.100</title></circle>
+<circle cx="207.1" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T: stale for all: 0.0% at 0.200</title></circle>
+<circle cx="282.7" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T: stale for all: 0.0% at 0.300</title></circle>
+<circle cx="358.2" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T: stale for all: 0.0% at 0.400</title></circle>
+<circle cx="433.8" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T: stale for all: 0.0% at 0.500</title></circle>
+<circle cx="509.3" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T: stale for all: 0.0% at 0.600</title></circle>
+<circle cx="584.9" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T: stale for all: 0.0% at 0.700</title></circle>
+<circle cx="660.4" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T: stale for all: 0.0% at 0.800</title></circle>
+<circle cx="736.0" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T: stale for all: 0.0% at 0.900</title></circle>
+<path d="M412.7 72h18" stroke="#00b894" stroke-width="3"/><text x="436.7" y="76" fill="#191919">Lease T/k: either</text>
+<path d="M56.0 367.0L131.6 367.0L207.1 367.0L282.7 367.0L358.2 367.0L433.8 367.0L509.3 367.0L584.9 367.0L660.4 367.0L736.0 367.0L736.0 368.0L660.4 368.0L584.9 368.0L509.3 368.0L433.8 368.0L358.2 368.0L282.7 368.0L207.1 368.0L131.6 368.0L56.0 368.0Z" fill="#00b894" opacity=".14"/><path d="M56.0 368.0L131.6 368.0L207.1 368.0L282.7 368.0L358.2 368.0L433.8 368.0L509.3 368.0L584.9 368.0L660.4 368.0L736.0 368.0" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="56.0" cy="368.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Lease T/k: either: 0.0% at 0.000</title></circle>
+<circle cx="131.6" cy="368.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Lease T/k: either: 0.0% at 0.100</title></circle>
+<circle cx="207.1" cy="368.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Lease T/k: either: 0.0% at 0.200</title></circle>
+<circle cx="282.7" cy="368.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Lease T/k: either: 0.0% at 0.300</title></circle>
+<circle cx="358.2" cy="368.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Lease T/k: either: 0.0% at 0.400</title></circle>
+<circle cx="433.8" cy="368.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Lease T/k: either: 0.0% at 0.500</title></circle>
+<circle cx="509.3" cy="368.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Lease T/k: either: 0.0% at 0.600</title></circle>
+<circle cx="584.9" cy="368.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Lease T/k: either: 0.0% at 0.700</title></circle>
+<circle cx="660.4" cy="368.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Lease T/k: either: 0.0% at 0.800</title></circle>
+<circle cx="736.0" cy="368.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Lease T/k: either: 0.0% at 0.900</title></circle>
+<text x="64" y="356" fill="#191919">"Lease T: stale for all" and "Lease T/k: either" are 0% throughout and overlap</text>
+</svg>

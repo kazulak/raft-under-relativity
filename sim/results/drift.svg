@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="system-ui,sans-serif" font-size="12"><rect width="760" height="420" fill="#ffffff"/><text x="16" y="28" font-size="17" font-weight="600" fill="#191919">Clock drift makes a plain lease unsafe</text><text x="16" y="48" fill="#666666">Share of runs with a stale read. The leader's clock is slow by rho and the voters' clocks are fast by rho.</text>
+<path d="M56 368.0H736" stroke="#e4e4e4"/><text x="48" y="372.0" text-anchor="end" fill="#666666">0%</text>
+<path d="M56 302.0H736" stroke="#e4e4e4"/><text x="48" y="306.0" text-anchor="end" fill="#666666">25%</text>
+<path d="M56 236.0H736" stroke="#e4e4e4"/><text x="48" y="240.0" text-anchor="end" fill="#666666">50%</text>
+<path d="M56 170.0H736" stroke="#e4e4e4"/><text x="48" y="174.0" text-anchor="end" fill="#666666">75%</text>
+<path d="M56 104.0H736" stroke="#e4e4e4"/><text x="48" y="108.0" text-anchor="end" fill="#666666">100%</text>
+<text x="56.0" y="388" text-anchor="middle" fill="#666666">0</text>
+<text x="124.0" y="388" text-anchor="middle" fill="#666666">0.03</text>
+<text x="192.0" y="388" text-anchor="middle" fill="#666666">0.06</text>
+<text x="260.0" y="388" text-anchor="middle" fill="#666666">0.09</text>
+<text x="328.0" y="388" text-anchor="middle" fill="#666666">0.12</text>
+<text x="396.0" y="388" text-anchor="middle" fill="#666666">0.15</text>
+<text x="464.0" y="388" text-anchor="middle" fill="#666666">0.18</text>
+<text x="532.0" y="388" text-anchor="middle" fill="#666666">0.21</text>
+<text x="600.0" y="388" text-anchor="middle" fill="#666666">0.24</text>
+<text x="668.0" y="388" text-anchor="middle" fill="#666666">0.27</text>
+<text x="736.0" y="388" text-anchor="middle" fill="#666666">0.3</text>
+<text x="396" y="408" text-anchor="middle" fill="#666666">Clock rate error rho</text>
+<path d="M16 72h18" stroke="#257de0" stroke-width="3"/><text x="40" y="76" fill="#191919">Lease T</text>
+<path d="M56.0 367.0L124.0 367.0L192.0 367.0L260.0 367.0L328.0 367.0L396.0 366.5L464.0 310.6L532.0 278.1L600.0 232.8L668.0 178.7L736.0 184.9L736.0 200.3L668.0 193.9L600.0 249.2L532.0 293.3L464.0 323.4L396.0 368.0L328.0 368.0L260.0 368.0L192.0 368.0L124.0 368.0L56.0 368.0Z" fill="#257de0" opacity=".14"/><path d="M56.0 368.0L124.0 368.0L192.0 368.0L260.0 368.0L328.0 368.0L396.0 367.7L464.0 317.3L532.0 285.9L600.0 241.0L668.0 186.1L736.0 192.4" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="56.0" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: 0.0% at 0.000</title></circle>
+<circle cx="124.0" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: 0.0% at 0.030</title></circle>
+<circle cx="192.0" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: 0.0% at 0.060</title></circle>
+<circle cx="260.0" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: 0.0% at 0.090</title></circle>
+<circle cx="328.0" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: 0.0% at 0.120</title></circle>
+<circle cx="396.0" cy="367.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: 0.1% at 0.150</title></circle>
+<circle cx="464.0" cy="317.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: 19.2% at 0.180</title></circle>
+<circle cx="532.0" cy="285.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: 31.1% at 0.210</title></circle>
+<circle cx="600.0" cy="241.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: 48.1% at 0.240</title></circle>
+<circle cx="668.0" cy="186.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: 68.9% at 0.270</title></circle>
+<circle cx="736.0" cy="192.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: 66.5% at 0.300</title></circle>
+<path d="M104.1 72h18" stroke="#f47230" stroke-width="3"/><text x="128.1" y="76" fill="#191919">Lease T(1-rho)/(1+rho)</text>
+<path d="M56.0 367.0L124.0 367.0L192.0 367.0L260.0 367.0L328.0 367.0L396.0 367.0L464.0 367.0L532.0 367.0L600.0 367.0L668.0 367.0L736.0 367.0L736.0 368.0L668.0 368.0L600.0 368.0L532.0 368.0L464.0 368.0L396.0 368.0L328.0 368.0L260.0 368.0L192.0 368.0L124.0 368.0L56.0 368.0Z" fill="#f47230" opacity=".14"/><path d="M56.0 368.0L124.0 368.0L192.0 368.0L260.0 368.0L328.0 368.0L396.0 368.0L464.0 368.0L532.0 368.0L600.0 368.0L668.0 368.0L736.0 368.0" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="56.0" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T(1-rho)/(1+rho): 0.0% at 0.000</title></circle>
+<circle cx="124.0" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T(1-rho)/(1+rho): 0.0% at 0.030</title></circle>
+<circle cx="192.0" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T(1-rho)/(1+rho): 0.0% at 0.060</title></circle>
+<circle cx="260.0" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T(1-rho)/(1+rho): 0.0% at 0.090</title></circle>
+<circle cx="328.0" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T(1-rho)/(1+rho): 0.0% at 0.120</title></circle>
+<circle cx="396.0" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T(1-rho)/(1+rho): 0.0% at 0.150</title></circle>
+<circle cx="464.0" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T(1-rho)/(1+rho): 0.0% at 0.180</title></circle>
+<circle cx="532.0" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T(1-rho)/(1+rho): 0.0% at 0.210</title></circle>
+<circle cx="600.0" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T(1-rho)/(1+rho): 0.0% at 0.240</title></circle>
+<circle cx="668.0" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T(1-rho)/(1+rho): 0.0% at 0.270</title></circle>
+<circle cx="736.0" cy="368.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Lease T(1-rho)/(1+rho): 0.0% at 0.300</title></circle>
+</svg>
