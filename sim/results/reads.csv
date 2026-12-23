@@ -1,0 +1,6 @@
+mode,reads,fresh,stale,unanswered,runs_with_stale,runs
+"Local, unchecked",39000,18713,20287,0,996,1000
+"ReadIndex",39000,0,0,39000,0,1000
+"Lease, ideal clocks",39000,11062,0,27938,0,1000
+"Lease, clocks off by 20%",39000,13707,293,25000,292,1000
+"Lease with drift margin, clocks off by 20%",39000,9000,0,30000,0,1000

@@ -1,0 +1,29 @@
+[package]
+name = "raft-spacetime"
+version = "0.1.0"
+edition = "2024"
+description = "A small Raft simulator in flat spacetime, with experiments and an interactive view"
+license = "MIT"
+default-run = "raft-spacetime"
+
+[features]
+default = ["gui"]
+gui = ["dep:eframe", "dep:png"]
+
+[dependencies]
+eframe = { version = "0.38", optional = true, default-features = false, features = ["glow", "default_fonts"] }
+png = { version = "0.18", optional = true }
+
+[[bin]]
+name = "experiments"
+path = "src/bin/experiments.rs"
+
+[profile.release]
+opt-level = 3
+[profile.dev]
+opt-level = 1
+
+[[bin]]
+name = "raft-spacetime"
+path = "src/main.rs"
+required-features = ["gui"]

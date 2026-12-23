@@ -1,8 +1,10 @@
 # Data-extraction cards
 
-One card per included study (41). Extracted by Claude Code from the full texts in `review/pdf/`; the author approved screening and eligibility at the checkpoints.
+One card per included study (61). **Every card was written by an AI agent, Claude Code, not by a human reader.** The first 41 cards date from September 2026 (Claude Opus 5.5); the author approved the screening and eligibility decisions behind them. The 15 cards under "December 2026 update" were written on 2026-12-23 (Claude Opus 5.6); the author has not yet reviewed those inclusions or cards. No card has been checked by a second human reader.
 
-Conventions: page numbers are PDF page numbers of the retrieved file (for the Ongaro thesis, printed page = PDF page − 18). Where the retrieved file is a preprint, the card says so; the reference gives the published version where one exists. "Not reported" means the item was looked for and not found in the text. Quotations are under 15 words.
+Conventions: page numbers are PDF page numbers of the retrieved file (for the Ongaro thesis, printed page = PDF page − 18). Where the retrieved file is a preprint, the card says so; the reference gives the published version where one exists. "Not reported" means the item was looked for and not found in the text; in cards marked as passage readings it applies only to the passages read. Quotations are under 15 words.
+
+**Reading depth.** The column `reading_depth` in `studies.csv` says how much of each text was read. For the September cards it was recorded only where the card itself notes a partial reading (7 studies); for the other 34 it is "not recorded" and must not be taken to mean a full reading. In the December update one paper was read in full (`trencseni2026b`) and 14 were read by targeted passages.
 
 ### aeini2026
 - **Full reference:** K. Aeini, W. Golab. "Analyzing Linearizability in Relativistic Distributed Systems." ACM, 2026. doi:10.1145/3820355.3820388
@@ -495,3 +497,245 @@ Conventions: page numbers are PDF page numbers of the retrieved file (for the On
 - **Relevance:** RQ1 (machine-checked safety of Raft under a lossy, duplicating, reordering network).
 - **Limitations:** Safety only; no reconfiguration or compaction. The full text was read in the browser through the ACM free-access PDF, text extracted in-page; the PDF itself could not be saved locally, so only targeted passages were read.
 - **Extraction confidence:** medium
+
+## December 2026 update
+
+### trencseni2026b
+- **Full reference:** M. Trencséni. "PaxosLease in Relativistic Inertial Frames." arXiv:2610.02879, 2 October 2026.
+- **Communication model:** Special relativity; participants and the resource are point particles, and proposers and acceptors move inertially (pp. 1, 6). Messages may be delayed or lost.
+- **Properties analysed:** safety: exclusion between leases held by different proposers. Three versions are defined: causal exclusion, P ∈ J⁻(Q) for expiry P and next acquisition Q; resource exclusion on a worldline; observer exclusion in one frame (p. 3).
+- **Method:** mathematical proof (pp. 3–6).
+- **Raft mechanisms and timing/clock assumptions as stated:** Not Raft. PaxosLease timers: the proposer's duration D_P must not exceed the acceptor's exclusion D_A divided by k, the relativistic Doppler factor √((1+β)/(1−β)) (p. 5). With clock-rate error ρ: D_A ≥ k·D_P·(1+ρ)/(1−ρ) (Table 1, p. 6). A restarted acceptor stays silent for at least k_max·D_P (p. 6).
+- **Physical parameters:** relative speed β as a parameter; the figures use β = 0.6 (p. 2). No values for real systems.
+- **Key results:** Causal exclusion holds exactly when observer exclusion holds in every frame, and exactly when resource exclusion holds on every resource worldline (pp. 3–4). The modified rules give causal exclusion for any two leases of different proposers (p. 5).
+- **Relevance:** RQ3 and RQ4: a clock-based lease protocol analysed in relativistic spacetime. It contradicts the September version of this survey, which reported that no such study existed.
+- **Limitations:** Flat spacetime and inertial motion only; commands must travel at light speed and be handled in arrival order; no early release (p. 6). Linearizability, reads and Raft are not treated. Preprint, one author.
+- **Extraction confidence:** high (read in full)
+
+### trencseni2026a
+- **Full reference:** M. Trencséni. "PaxosLease Revisited: A Checked Model of Diskless Distributed Leases." arXiv:2609.14640, September 2026 (v2, 1 October 2026).
+- **Communication model:** asynchronous messages with loss; crash and restart; clocks not synchronised (p. 2).
+- **Properties analysed:** safety: at most one lease owner at a time.
+- **Method:** TLA+ specification checked with TLC; timing arithmetic proved in TLAPS; the exclusivity theorem itself is not mechanically proved (pp. 1, 7).
+- **Raft mechanisms and timing/clock assumptions as stated:** Every clock's rate is within 1 ± ρ of real time (p. 2); containment requires D_P·r_max ≤ D_A·r_min (p. 4). States that Raft's safety does not depend on real-time exclusivity, but that reads served from the leader under a lease take on containment and clock-rate obligations (p. 7).
+- **Physical parameters:** none; the paper says that it assumes Newtonian time (footnote 1, p. 1).
+- **Key results:** Corrects the 2012 protocol and gives timing rules for containment and for restart quarantine (pp. 1, 4–5).
+- **Relevance:** RQ2: the rate-only clock assumption stated explicitly.
+- **Limitations:** Finite model checking; one author; preprint.
+- **Extraction confidence:** medium (passages only)
+
+### trencseni2012
+- **Full reference:** M. Trencséni, A. Gazsó, H. Reinhardt. "PaxosLease: Diskless Paxos for Leases." arXiv:1209.4187, 2012.
+- **Communication model:** messages may be lost or delayed; nodes crash and restart without stable storage (pp. 2, 5).
+- **Properties analysed:** safety: at most one lease holder "at any given time" (p. 3); liveness discussed (p. 7).
+- **Method:** protocol design with a prose proof over a common time line (pp. 6–7).
+- **Raft mechanisms and timing/clock assumptions as stated:** No clock synchrony (p. 2); only durations are transmitted (p. 5). Restarted nodes wait the maximal lease time M (p. 5). The passages read state no bound on clock rate.
+- **Physical parameters:** none.
+- **Key results:** The proposer's timer starts before the acceptors' timers, so its lease ends first (p. 6).
+- **Relevance:** RQ2: a lease that needs elapsed time but no synchronised clocks.
+- **Limitations:** The 2026 revision reports errors in this description. Preprint.
+- **Extraction confidence:** medium (passages only)
+
+### moraru2014
+- **Full reference:** I. Moraru, D. G. Andersen, M. Kaminsky. "Paxos Quorum Leases: Fast Reads Without Sacrificing Writes." ACM SoCC, 2014. doi:10.1145/2670979.2671001
+- **Communication model:** asynchronous: messages lost or delayed indefinitely (p. 3).
+- **Properties analysed:** consistency of local reads; latency and availability.
+- **Method:** protocol design; evaluation in wide-area and local deployments (pp. 2, 8).
+- **Raft mechanisms and timing/clock assumptions as stated:** Replicas do not synchronise clocks; clock rates are assumed similar enough that "a modest guard time" covers drift (p. 3). Lease timers are set from the causal order of messages (p. 4).
+- **Physical parameters:** geo-distributed testbed.
+- **Key results:** In a five-replica wide-area deployment over 80% of reads were local at each replica (p. 2).
+- **Relevance:** RQ2: read leases beyond the leader; rate-only assumption.
+- **Limitations:** Multi-Paxos, not Raft. The passages read give no formal drift bound.
+- **Extraction confidence:** medium (passages only)
+
+### wang2019
+- **Full reference:** Z. Wang, C. Zhao, S. Mu, H. Chen, J. Li. "On the Parallels between Paxos and Raft, and how to Port Optimizations." ACM PODC, 2019, pp. 445–454. doi:10.1145/3293611.3331595
+- **Communication model:** asynchronous replication model in TLA+; wide-area testbed with 25–292 ms latency between sites (p. 15).
+- **Properties analysed:** safety by refinement; latency and throughput.
+- **Method:** refinement mapping, TLA+ specifications, evaluation on AWS (pp. 3, 15).
+- **Raft mechanisms and timing/clock assumptions as stated:** Ports Paxos Quorum Lease to Raft*, a Raft variant: a replica reads locally while it holds leases from at least f + 1 replicas (p. 13). The TLA+ lease specification assumes "a global timer" (pp. 38, 42). Leases last 2 s and are renewed every 0.5 s (p. 16).
+- **Physical parameters:** inter-site latency only.
+- **Key results:** The lease optimisation can be ported to the Raft variant (pp. 12–13).
+- **Relevance:** RQ2: a Raft-variant lease whose formal model uses a global timer.
+- **Limitations:** Clocks are not discussed: the word "clock" does not occur in the extracted text. Inclusion under IC2 is borderline. Extended arXiv version read.
+- **Extraction confidence:** medium (passages only)
+
+### hu2026bodega
+- **Full reference:** G. Hu, A. C. Arpaci-Dusseau, R. H. Arpaci-Dusseau. "Bodega: Localized Linearizable Reads at Anywhere Anytime via Roster Leases." USENIX OSDI 26, 2026.
+- **Communication model:** asynchronous messages with loss; crash faults.
+- **Properties analysed:** linearizability of local reads; latency.
+- **Method:** protocol design; implementation and wide-area evaluation (p. 2).
+- **Raft mechanisms and timing/clock assumptions as stated:** Leases rely on bounded clock-speed drift between two nodes and do not assume synchronised timestamps (p. 4); the paper says that any distributed lease algorithm requires bounded drift (p. 10). Invariant: the grantor's expiration is never earlier than the grantee's (p. 4).
+- **Physical parameters:** wide-area clusters.
+- **Key results:** Average client read requests 5.6 to 13.1 times faster than earlier approaches under moderate write interference (abstract, p. 2).
+- **Relevance:** RQ2: rate-only assumption in a recent design. "Never earlier" compares two distant events, so it presupposes a common time.
+- **Limitations:** MultiPaxos-style, not Raft.
+- **Extraction confidence:** medium (passages only)
+
+### sharma2023
+- **Full reference:** U. Sharma, R. Jung, J. Tassarotti, F. Kaashoek, N. Zeldovich. "Grove: a Separation-Logic Library for Verifying Distributed Systems." ACM SOSP, 2023, pp. 113–129. doi:10.1145/3600006.3613172
+- **Communication model:** messages lost or duplicated; crash and recovery; loosely synchronised clocks (p. 1).
+- **Properties analysed:** safety (machine-checked), including lease-based reads.
+- **Method:** concurrent separation logic with time-bounded invariants (p. 1).
+- **Raft mechanisms and timing/clock assumptions as stated:** Primary/backup replication, not Raft. An interval interface, GetTimeRange, returns bounds on the current time (p. 4). The model has "a global clock" that advances monotonically, and the interval must contain its value (p. 8).
+- **Physical parameters:** none.
+- **Key results:** Verified key-value store that serves reads on any replica under leases (p. 1).
+- **Relevance:** RQ2 and RQ4: a machine-checked lease argument that takes global time as an axiom.
+- **Limitations:** Extended arXiv version read.
+- **Extraction confidence:** medium (passages only)
+
+### bi2022
+- **Full reference:** C. Bi, V. Hadzilacos, S. Toueg. "Parameterized algorithm for replicated objects with local reads." arXiv:2204.01228, 2022.
+- **Communication model:** partially synchronous; clocks always synchronised within a known ε (pp. 1–2).
+- **Properties analysed:** linearizability; blocking time of reads and updates.
+- **Method:** algorithm with proofs (89 pages).
+- **Raft mechanisms and timing/clock assumptions as stated:** Leader-based; every read is local (p. 2). The algorithm is presented for ε = 0 and then extended to ε > 0 (pp. 2, 9).
+- **Physical parameters:** GPS is named as a source of synchronised clocks (p. 2).
+- **Key results:** A read that conflicts with no concurrent update does not wait (p. 1).
+- **Relevance:** RQ2: the synchronised-within-ε assumption with full proofs.
+- **Limitations:** Not Raft. Preprint.
+- **Extraction confidence:** medium (passages only)
+
+### corbett2013
+- **Full reference:** J. C. Corbett et al. "Spanner: Google's Globally Distributed Database." ACM TOCS 31(3), 2013. doi:10.1145/2491245
+- **Communication model:** wide-area replication with Paxos groups.
+- **Properties analysed:** external consistency; availability; latency.
+- **Method:** system design with a prose argument; production measurements.
+- **Raft mechanisms and timing/clock assumptions as stated:** Paxos leader leases of 10 s by default (p. 3). Required invariant: each leader's lease interval is disjoint from every other leader's (p. 6). TrueTime returns an interval guaranteed to contain absolute time (p. 5).
+- **Physical parameters:** applied worst-case drift 200 µs/s; uncertainty about 1 to 7 ms (p. 5).
+- **Key results:** Lease disjointness and commit timestamps rest on the TrueTime bounds; a clock drifting faster than the applied rate would break them (p. 10).
+- **Relevance:** RQ2: uncertainty-around-absolute-time assumption in production. Background reference in September, reclassified on 2026-12-23.
+- **Limitations:** The OSDI 2012 version was read, not the journal version cited; page numbers refer to it.
+- **Extraction confidence:** medium (passages only)
+
+### geng2022
+- **Full reference:** J. Geng, A. Sivaraman, B. Prabhakar, M. Rosenblum. "Nezha: Deployable and High-Performance Consensus Using Synchronized Clocks." PVLDB 16(4), 2022, pp. 629–642. doi:10.14778/3574245.3574250
+- **Communication model:** variable cloud-network delay; messages reordered, delayed or lost.
+- **Properties analysed:** correctness; latency and throughput.
+- **Method:** protocol design; cloud evaluation.
+- **Raft mechanisms and timing/clock assumptions as stated:** Leader-based. Synchronised clocks set message deadlines on a fast path. Correctness does not depend on clock synchronisation; late messages fall back to a slow path (pp. 2, 5, 13).
+- **Physical parameters:** cloud testbed.
+- **Key results:** Outperforms its baselines in throughput by a median of 5.4 times (p. 1).
+- **Relevance:** RQ2: contrast case, in which clocks affect speed and not safety.
+- **Limitations:** Not Raft. The arXiv version was read.
+- **Extraction confidence:** medium (passages only)
+
+### roohitavaf2018
+- **Full reference:** M. Roohitavaf, J.-S. Ahn, W.-H. Kang, K. Ren, G. Zhang, S. Ben-Romdhane, S. S. Kulkarni. "Session Guarantees with Raft and Hybrid Logical Clocks." arXiv:1808.05698, 2018.
+- **Communication model:** Raft within a datacentre, asynchronous replication between datacentres (pp. 1–2).
+- **Properties analysed:** session guarantees (weaker than linearizability); latency and throughput.
+- **Method:** protocol design; two-datacentre testbed (p. 6).
+- **Raft mechanisms and timing/clock assumptions as stated:** Hybrid logical clocks timestamp versions: close to physical time within clock error, and consistent with happens-before (p. 2). The paper says that clock skew stops physical clocks from capturing happens-before (p. 3).
+- **Physical parameters:** two sites, Phoenix and Salt Lake City (p. 6).
+- **Key results:** Hybrid logical clocks remove the write delay otherwise needed for the session guarantees (pp. 1, 6).
+- **Relevance:** RQ2: a Raft system that takes order from causality-respecting timestamps.
+- **Limitations:** Does not treat leases or linearizable reads. Preprint.
+- **Extraction confidence:** medium (passages only)
+
+### mattern1989
+- **Full reference:** F. Mattern. "Virtual Time and Global States of Distributed Systems." Parallel and Distributed Algorithms (Château de Bonas, October 1988), Elsevier, 1989.
+- **Communication model:** asynchronous message passing with unpredictable delay (p. 1).
+- **Properties analysed:** structure of causality and consistent global states.
+- **Method:** mathematical model (vectors of clocks, lattice of cuts).
+- **Raft mechanisms and timing/clock assumptions as stated:** none (no Raft, no physical clocks).
+- **Physical parameters:** finite speed of light, qualitatively (p. 9).
+- **Key results:** Vector time "resembles in many respects" Minkowski space-time (p. 2); section 9 compares light cones with causal pasts and futures, and causality-preserving transformations with Lorentz transformations (pp. 9–10).
+- **Relevance:** RQ3: earlier statement of the analogy developed in mattern1992.
+- **Limitations:** Analogy, not a relativistic execution model. The author's re-edited version was read.
+- **Extraction confidence:** medium (passages only)
+
+### almeida2024
+- **Full reference:** P. S. Almeida. "A Framework for Consistency Models in Distributed Systems." arXiv:2411.16355, 2024.
+- **Communication model:** message passing; executions carry no time by default (p. 1).
+- **Properties analysed:** consistency models (safety).
+- **Method:** axiomatic framework with proofs.
+- **Raft mechanisms and timing/clock assumptions as stated:** none on Raft. Time constraints from logical or physical clocks, partially or totally ordered, may be added to a timeless model (pp. 1, 5).
+- **Physical parameters:** light cones, qualitatively (Fig. 3, p. 14).
+- **Key results:** Defines physical happens-before as membership of the future light cone (Definition 10, p. 15). Objects that events in spacetime have no totally ordered real-time background, as linearizability assumes (p. 14).
+- **Relevance:** RQ3: physical causality as the base order of a consistency framework.
+- **Limitations:** No protocol, lease or motion is analysed. Preprint.
+- **Extraction confidence:** medium (passages only)
+
+### giridharan2024
+- **Full reference:** N. Giridharan, I. Abraham, N. Crooks, K. Nayak, L. Ren. "Granular Synchrony." arXiv:2408.12853, 2024.
+- **Communication model:** a graph whose links are individually synchronous, partially synchronous or asynchronous (p. 1).
+- **Properties analysed:** solvability of crash-tolerant and Byzantine consensus.
+- **Method:** mathematical proof (necessary and sufficient conditions).
+- **Raft mechanisms and timing/clock assumptions as stated:** none specific to Raft; its protocols rely on eventually having a correct leader that can make progress (p. 2).
+- **Physical parameters:** none.
+- **Key results:** With mixed links, consensus can tolerate n/2 or more crash faults if and only if the graph meets a stated condition (Theorem 1, p. 4); a second condition covers asynchronous links (Theorem 5, p. 7).
+- **Relevance:** RQ1: a communication model between synchrony and partial synchrony.
+- **Limitations:** Partly Byzantine; included by the precedent of naser-pastoriza2023. Preprint.
+- **Extraction confidence:** medium (passages only)
+
+### sony2026
+- **Full reference:** N. S. Sony, X. Ding. "Time Semantics and Liveness Artifacts in Adversarial Consensus Simulation." arXiv:2609.32972, 2026.
+- **Communication model:** simulated adversarial scheduler with bounded message delay (pp. 1–2).
+- **Properties analysed:** liveness (leadership stability).
+- **Method:** deterministic simulation of Multi-Paxos and Raft, usually 20 seeds per configuration (p. 2).
+- **Raft mechanisms and timing/clock assumptions as stated:** Election timeouts are driven either by scheduler events (EventCoupled) or by separate rounds (RoundTick) (p. 2).
+- **Physical parameters:** none; logical ticks.
+- **Key results:** At n = 5 and delay budget 11, 15 of 20 Multi-Paxos runs were unstable with event-coupled time and none with round-based time (p. 2). A Raft experiment showed the same dependence (pp. 1, 3).
+- **Relevance:** RQ1: liveness findings from simulators can be artefacts of how simulated time advances.
+- **Limitations:** Small deterministic study; the authors do not claim that RoundTick reproduces wall-clock time (p. 2). Preprint.
+- **Extraction confidence:** medium (passages only)
+
+### thiessen2025
+- **Full reference:** M. Thiessen, G. Khazma, S. Toueg, E. de Lara. "Asymmetric Linearizable Local Reads." PVLDB 18(8), 2025, pp. 2427–2439. doi:10.14778/3742728.3742738
+- **Communication model:** messages arbitrarily delayed but not lost; hardware clocks with bounded drift; known lower bounds on message delay; a known maximum delay is needed for liveness when failures are tolerated (PDF p. 6).
+- **Properties analysed:** linearizability; worst-case time for which a read blocks; latency and throughput.
+- **Method:** algorithms with proofs; evaluation across three AWS regions.
+- **Raft mechanisms and timing/clock assumptions as stated:** Leader-based replication as in Paxos or Raft. Events are scheduled between pairs of processes without globally synchronised clocks (PDF pp. 1–2, 5). To tolerate failures, followers hold leases, and a new leader waits for old leases to expire (PDF pp. 9–10).
+- **Physical parameters:** speed-of-light propagation times are used as lower bounds on message delay (PDF pp. 1, 12).
+- **Key results:** For existing local-read algorithms the worst-case blocking time is at least the relative diameter of the network; the new algorithms go below it near the leader or the centre (p. 1). Worst-case read latency is reduced by up to 50 times (p. 1).
+- **Relevance:** RQ2: bounded drift without synchronised clocks. RQ4: light-time enters as a bound that affects latency.
+- **Limitations:** Not Raft itself. Clocks and events are described in real time.
+- **Extraction confidence:** medium (passages only)
+
+### katsarakis2025
+- **Full reference:** A. Katsarakis, E. Giortamis et al. "The LAW Theorem: Local Reads and Linearizable Asynchronous Replication." PVLDB 18(9), 2025, pp. 2831–2845. doi:10.14778/3746405.3746411
+- **Communication model:** asynchronous network; at most one replica crash in the theorem (PDF p. 5).
+- **Properties analysed:** linearizability; whether reads can be local; throughput and latency.
+- **Method:** impossibility proof; protocols evaluated on five servers.
+- **Raft mechanisms and timing/clock assumptions as stated:** States that lease-based local reads need the clocks, process speeds and message delays to stay within bounds, and that a replica that wrongly believes its lease is valid can break safety (PDF p. 3).
+- **Physical parameters:** none.
+- **Key results:** No linearizable implementation of a read/write register in an asynchronous network that tolerates one replica crash has an execution with a local read (PDF p. 5). Checking the configuration after a batch of reads replaces the lease at the cost of latency (PDF pp. 6–7).
+- **Relevance:** RQ2: a timing assumption is necessary for local linearizable reads, not a design choice.
+- **Limitations:** The theorem is about registers and local reads, not about leases or relativity. Whether it carries over to a relativistic definition of linearizability was not checked.
+- **Extraction confidence:** medium (passages only)
+
+### zhang2017
+- **Full reference:** Y. Zhang, E. Ramadan, H. Mekky, Z.-L. Zhang. "When Raft Meets SDN: How to Elect a Leader and Reach Consensus in an Unruly Network." APNet, 2017. doi:10.1145/3106989.3106999
+- **Communication model:** link failures that leave the network connected but break all-to-all reachability (PDF pp. 3–4).
+- **Properties analysed:** liveness; availability.
+- **Method:** failure scenarios; LogCabin in five Docker containers.
+- **Raft mechanisms and timing/clock assumptions as stated:** Election timeouts and the up-to-date-log rule. The withholding of votes was disabled (PDF p. 5).
+- **Physical parameters:** none.
+- **Key results:** Leadership can oscillate, or no server can become leader, without a partition (PDF pp. 3–4). In the oscillation scenario a leader was available for 42.04% of three-minute rounds on average (PDF p. 6).
+- **Relevance:** RQ1: loss of liveness under partial connectivity without a partition.
+- **Limitations:** Workshop paper with preliminary results; one topology; we did not find a result with vote withholding enabled.
+- **Extraction confidence:** medium (passages only)
+
+### choumas2023
+- **Full reference:** K. Choumas, T. Korakis. "When Machine Learning Meets Raft: How to Elect a Leader over a Network." IEEE GLOBECOM, 2023. doi:10.1109/GLOBECOM54140.2023.10437805 (accepted version, Zenodo 10.5281/zenodo.10512596)
+- **Communication model:** clusters with node failures and link failures.
+- **Properties analysed:** availability; accuracy of telling the two causes apart.
+- **Method:** supervised classifiers trained on etcd messages from a testbed (PDF p. 4).
+- **Raft mechanisms and timing/clock assumptions as stated:** An unstable link between leader and follower can move the leadership back and forth (PDF pp. 1, 3).
+- **Physical parameters:** testbed links.
+- **Key results:** Classifiers are "nearly 97% accurate" in naming the cause of an election (p. 1).
+- **Relevance:** RQ1: elections caused by links rather than by failed leaders.
+- **Limitations:** No safety analysis; the effect on availability is argued, and we did not find it measured in the passages read.
+- **Extraction confidence:** medium (passages only)
+
+### castiglia2020
+- **Full reference:** T. Castiglia, C. Goldberg, S. Patterson. "A Hierarchical Model for Fast Distributed Consensus in Dynamic Networks." arXiv:2004.06215, 2020 (a two-page version is in IEEE ICDCS 2020, pp. 1189–1190)
+- **Communication model:** asynchronous with possible message loss; crash and recovery; sites join and leave (PDF p. 2).
+- **Properties analysed:** safety and liveness; latency; throughput.
+- **Method:** two Raft variants with proofs; AWS experiments with loss imposed by `tc` (PDF p. 10).
+- **Raft mechanisms and timing/clock assumptions as stated:** Heartbeats of 100 ms within a cluster and 500 ms between clusters (PDF p. 10). A member timeout detects sites that leave silently (PDF p. 7).
+- **Physical parameters:** round trips of 10 to 300 ms between AWS regions (PDF p. 10).
+- **Key results:** Fast Raft has about half the latency of Raft at low loss and loses the advantage as loss grows; C-Raft reaches five times the throughput with ten clusters (PDF pp. 10–11).
+- **Relevance:** RQ1: Raft variants under loss and wide-area delay.
+- **Limitations:** The arXiv version was read. No clock assumption is analysed.
+- **Extraction confidence:** medium (passages only)

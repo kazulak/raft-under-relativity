@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="system-ui,sans-serif" font-size="12"><rect width="760" height="420" fill="#ffffff"/><text x="16" y="28" font-size="17" font-weight="600" fill="#191919">Distance stops elections unless timeouts grow with it</text><text x="16" y="48" fill="#666666">Share of 3-second runs that commit at least one write. Five servers in a line, signals at light speed.</text>
+<path d="M56 368.0H736" stroke="#e4e4e4"/><text x="48" y="372.0" text-anchor="end" fill="#666666">0%</text>
+<path d="M56 302.0H736" stroke="#e4e4e4"/><text x="48" y="306.0" text-anchor="end" fill="#666666">25%</text>
+<path d="M56 236.0H736" stroke="#e4e4e4"/><text x="48" y="240.0" text-anchor="end" fill="#666666">50%</text>
+<path d="M56 170.0H736" stroke="#e4e4e4"/><text x="48" y="174.0" text-anchor="end" fill="#666666">75%</text>
+<path d="M56 104.0H736" stroke="#e4e4e4"/><text x="48" y="108.0" text-anchor="end" fill="#666666">100%</text>
+<text x="56.0" y="388" text-anchor="middle" fill="#666666">0</text>
+<text x="153.1" y="388" text-anchor="middle" fill="#666666">30</text>
+<text x="250.3" y="388" text-anchor="middle" fill="#666666">60</text>
+<text x="347.4" y="388" text-anchor="middle" fill="#666666">90</text>
+<text x="444.6" y="388" text-anchor="middle" fill="#666666">120</text>
+<text x="541.7" y="388" text-anchor="middle" fill="#666666">150</text>
+<text x="638.9" y="388" text-anchor="middle" fill="#666666">180</text>
+<text x="736.0" y="388" text-anchor="middle" fill="#666666">210</text>
+<text x="396" y="408" text-anchor="middle" fill="#666666">Distance between neighbours (light-ms; 1 light-ms is about 300 km)</text>
+<path d="M16 72h18" stroke="#257de0" stroke-width="3"/><text x="40" y="76" fill="#191919">Timeout 150-300 ms</text>
+<path d="M56.0 104.0L104.6 104.0L153.1 104.0L201.7 106.6L250.3 125.9L298.9 147.1L347.4 237.1L396.0 306.7L444.6 349.6L493.1 364.9L541.7 367.0L590.3 367.0L638.9 367.0L687.4 367.0L736.0 367.0L736.0 368.0L687.4 368.0L638.9 368.0L590.3 368.0L541.7 368.0L493.1 367.4L444.6 357.0L396.0 319.9L347.4 253.4L298.9 159.8L250.3 135.7L201.7 110.8L153.1 105.0L104.6 105.0L56.0 105.0Z" fill="#257de0" opacity=".14"/><path d="M56.0 104.0L104.6 104.0L153.1 104.0L201.7 108.2L250.3 130.4L298.9 153.1L347.4 245.2L396.0 313.6L444.6 353.7L493.1 366.7L541.7 368.0L590.3 368.0L638.9 368.0L687.4 368.0L736.0 368.0" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="56.0" cy="104.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 100.0% at 0.000</title></circle>
+<circle cx="104.6" cy="104.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 100.0% at 15.000</title></circle>
+<circle cx="153.1" cy="104.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 100.0% at 30.000</title></circle>
+<circle cx="201.7" cy="108.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 98.4% at 45.000</title></circle>
+<circle cx="250.3" cy="130.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 90.0% at 60.000</title></circle>
+<circle cx="298.9" cy="153.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 81.4% at 75.000</title></circle>
+<circle cx="347.4" cy="245.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 46.5% at 90.000</title></circle>
+<circle cx="396.0" cy="313.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 20.6% at 105.000</title></circle>
+<circle cx="444.6" cy="353.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 5.4% at 120.000</title></circle>
+<circle cx="493.1" cy="366.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 0.5% at 135.000</title></circle>
+<circle cx="541.7" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 0.0% at 150.000</title></circle>
+<circle cx="590.3" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 0.0% at 165.000</title></circle>
+<circle cx="638.9" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 0.0% at 180.000</title></circle>
+<circle cx="687.4" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 0.0% at 195.000</title></circle>
+<circle cx="736.0" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Timeout 150-300 ms: 0.0% at 210.000</title></circle>
+<path d="M173.39999999999998 72h18" stroke="#f47230" stroke-width="3"/><text x="197.39999999999998" y="76" fill="#191919">Timeout 800-1600 ms</text>
+<path d="M56.0 104.0L104.6 104.0L153.1 104.0L201.7 104.1L250.3 104.4L298.9 105.1L347.4 107.6L396.0 113.4L444.6 119.9L493.1 129.8L541.7 144.6L590.3 161.4L638.9 175.1L687.4 191.9L736.0 211.6L736.0 227.8L687.4 207.6L638.9 190.1L590.3 175.4L541.7 157.0L493.1 140.3L444.6 128.6L396.0 120.4L347.4 112.4L298.9 108.1L250.3 106.7L201.7 105.9L153.1 105.0L104.6 105.0L56.0 105.0Z" fill="#f47230" opacity=".14"/><path d="M56.0 104.0L104.6 104.0L153.1 104.0L201.7 104.5L250.3 105.1L298.9 106.1L347.4 109.5L396.0 116.4L444.6 123.8L493.1 134.6L541.7 150.5L590.3 168.2L638.9 182.4L687.4 199.6L736.0 219.6" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="56.0" cy="104.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 100.0% at 0.000</title></circle>
+<circle cx="104.6" cy="104.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 100.0% at 15.000</title></circle>
+<circle cx="153.1" cy="104.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 100.0% at 30.000</title></circle>
+<circle cx="201.7" cy="104.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 99.8% at 45.000</title></circle>
+<circle cx="250.3" cy="105.1" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 99.6% at 60.000</title></circle>
+<circle cx="298.9" cy="106.1" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 99.2% at 75.000</title></circle>
+<circle cx="347.4" cy="109.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 97.9% at 90.000</title></circle>
+<circle cx="396.0" cy="116.4" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 95.3% at 105.000</title></circle>
+<circle cx="444.6" cy="123.8" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 92.5% at 120.000</title></circle>
+<circle cx="493.1" cy="134.6" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 88.4% at 135.000</title></circle>
+<circle cx="541.7" cy="150.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 82.4% at 150.000</title></circle>
+<circle cx="590.3" cy="168.2" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 75.7% at 165.000</title></circle>
+<circle cx="638.9" cy="182.4" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 70.3% at 180.000</title></circle>
+<circle cx="687.4" cy="199.6" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 63.8% at 195.000</title></circle>
+<circle cx="736.0" cy="219.6" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Timeout 800-1600 ms: 56.2% at 210.000</title></circle>
+</svg>

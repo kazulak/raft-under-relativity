@@ -1,0 +1,31 @@
+series,beta,share,low95,high95
+Lease T: observers disagree,0.000,0.0000,0.0000,0.0038
+Lease T: observers disagree,0.100,0.0000,0.0000,0.0038
+Lease T: observers disagree,0.200,0.0000,0.0000,0.0038
+Lease T: observers disagree,0.300,0.0520,0.0399,0.0676
+Lease T: observers disagree,0.400,0.1770,0.1546,0.2019
+Lease T: observers disagree,0.500,0.4540,0.4234,0.4850
+Lease T: observers disagree,0.600,0.7890,0.7626,0.8132
+Lease T: observers disagree,0.700,0.8780,0.8563,0.8969
+Lease T: observers disagree,0.800,0.9550,0.9403,0.9662
+Lease T: observers disagree,0.900,0.9950,0.9883,0.9979
+Lease T: stale for all,0.000,0.0000,0.0000,0.0038
+Lease T: stale for all,0.100,0.0000,0.0000,0.0038
+Lease T: stale for all,0.200,0.0000,0.0000,0.0038
+Lease T: stale for all,0.300,0.0000,0.0000,0.0038
+Lease T: stale for all,0.400,0.0000,0.0000,0.0038
+Lease T: stale for all,0.500,0.0000,0.0000,0.0038
+Lease T: stale for all,0.600,0.0000,0.0000,0.0038
+Lease T: stale for all,0.700,0.0000,0.0000,0.0038
+Lease T: stale for all,0.800,0.0000,0.0000,0.0038
+Lease T: stale for all,0.900,0.0000,0.0000,0.0038
+Lease T/k: either,0.000,0.0000,0.0000,0.0038
+Lease T/k: either,0.100,0.0000,0.0000,0.0038
+Lease T/k: either,0.200,0.0000,0.0000,0.0038
+Lease T/k: either,0.300,0.0000,0.0000,0.0038
+Lease T/k: either,0.400,0.0000,0.0000,0.0038
+Lease T/k: either,0.500,0.0000,0.0000,0.0038
+Lease T/k: either,0.600,0.0000,0.0000,0.0038
+Lease T/k: either,0.700,0.0000,0.0000,0.0038
+Lease T/k: either,0.800,0.0000,0.0000,0.0038
+Lease T/k: either,0.900,0.0000,0.0000,0.0038
