@@ -16,14 +16,14 @@
 <text x="736.0" y="388" text-anchor="middle" fill="#666666">0.9</text>
 <text x="396" y="408" text-anchor="middle" fill="#666666">Speed of the leader (fraction of light speed)</text>
 <path d="M16 72h18" stroke="#257de0" stroke-width="3"/><text x="40" y="76" fill="#191919">Lease T: observers disagree</text>
-<path d="M56.0 367.0L131.6 367.0L207.1 367.0L282.7 350.2L358.2 314.7L433.8 240.0L509.3 153.3L584.9 131.2L660.4 112.9L736.0 104.6L736.0 107.1L660.4 119.8L584.9 141.9L509.3 166.7L433.8 256.2L358.2 327.2L282.7 357.5L207.1 368.0L131.6 368.0L56.0 368.0Z" fill="#257de0" opacity=".14"/><path d="M56.0 368.0L131.6 368.0L207.1 368.0L282.7 354.3L358.2 321.3L433.8 248.1L509.3 159.7L584.9 136.2L660.4 115.9L736.0 105.3" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<path d="M56.0 367.0L131.6 367.0L207.1 367.0L282.7 341.1L358.2 311.9L433.8 233.9L509.3 150.6L584.9 131.2L660.4 112.9L736.0 104.6L736.0 107.1L660.4 119.8L584.9 141.9L509.3 163.6L433.8 250.2L358.2 324.7L282.7 350.2L207.1 368.0L131.6 368.0L56.0 368.0Z" fill="#257de0" opacity=".14"/><path d="M56.0 368.0L131.6 368.0L207.1 368.0L282.7 346.1L358.2 318.6L433.8 242.1L509.3 156.8L584.9 136.2L660.4 115.9L736.0 105.3" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 0.0% at 0.000</title></circle>
 <circle cx="131.6" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 0.0% at 0.100</title></circle>
 <circle cx="207.1" cy="368.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 0.0% at 0.200</title></circle>
-<circle cx="282.7" cy="354.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 5.2% at 0.300</title></circle>
-<circle cx="358.2" cy="321.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 17.7% at 0.400</title></circle>
-<circle cx="433.8" cy="248.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 45.4% at 0.500</title></circle>
-<circle cx="509.3" cy="159.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 78.9% at 0.600</title></circle>
+<circle cx="282.7" cy="346.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 8.3% at 0.300</title></circle>
+<circle cx="358.2" cy="318.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 18.7% at 0.400</title></circle>
+<circle cx="433.8" cy="242.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 47.7% at 0.500</title></circle>
+<circle cx="509.3" cy="156.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 80.0% at 0.600</title></circle>
 <circle cx="584.9" cy="136.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 87.8% at 0.700</title></circle>
 <circle cx="660.4" cy="115.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 95.5% at 0.800</title></circle>
 <circle cx="736.0" cy="105.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Lease T: observers disagree: 99.5% at 0.900</title></circle>

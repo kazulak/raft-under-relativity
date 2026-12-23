@@ -128,5 +128,33 @@ theorem r3_of_causal {m : Machine σ L R V} {h : History E L R V} {S : List (Op 
     simp only [List.pairwise_cons, List.mem_singleton, forall_eq] at this
     exact absurd (this.1 e ha) key
 
+/-- One order that every signal agrees with: if the response of `a` could have been signalled to the
+invocation of `b`, then `a` comes before `b`. Weaker than `R2`: nothing is said about operations
+that no signal connects. -/
+def CausalLin (m : Machine σ L R V) (h : History E L R V) : Prop :=
+  ∃ S, Linearizes m h (fun a b => a ≤ b) S
+
+/-- `R3` implies `CausalLin`. -/
+theorem R3.causalLin {m : Machine σ L R V} {h : History E L R V} (H : R3 m h) : CausalLin m h := by
+  obtain ⟨S, hS⟩ := H
+  obtain ⟨T, hT⟩ := exists_refines (E := E)
+  obtain ⟨h1, h2, h3, h4⟩ := hS T hT
+  exact ⟨S, h1, h2, h3, fun a b e ha hb hab => h4 a b e ha hb (hT.2 _ _ hab)⟩
+
+/-- A legal sequential history is a causal linearization if no operation is listed before one whose
+response strictly precedes its invocation. -/
+theorem causalLin_of_pairwise {m : Machine σ L R V} {h : History E L R V} {S : List (Op L R)}
+    (wf : ∀ o e, h.resp o = some e → h.inv o ≤ e) (nd : S.Nodup)
+    (all : ∀ o, (h.resp o).isSome → o ∈ S) (leg : m.Legal h m.init S)
+    (hc : S.Pairwise fun x y => ∀ e, h.resp y = some e → e ≤ h.inv x → e = h.inv x) :
+    CausalLin m h := by
+  refine ⟨S, nd, all, leg, fun a b e ha hb hle hne => ?_⟩
+  have hab : a ≠ b := by rintro rfl; exact hne (le_antisymm hle (wf _ _ ha))
+  rcases sublist_pair_or (all a (by simp [ha])) hb hab with h1 | h1
+  · exact h1
+  · have := (List.Pairwise.sublist h1 hc)
+    simp only [List.pairwise_cons, List.mem_singleton, forall_eq] at this
+    exact absurd (this.1 e ha hle) hne
+
 end
 end RaftLease

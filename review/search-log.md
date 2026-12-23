@@ -92,15 +92,43 @@ A blocked or unrun source is not evidence that nothing exists there.
 `aeini2026` (HTTP 429, **blocked**, also on a later retry); OpenAlex listed no citing work for it. The reference list of
 `landers2026` was scanned for relativity terms, and `trencseni2026b` was read with its reference list.
 General web searches were also used to locate full texts. They led to four further records
-(`web:full-text lead`), two of which were included. Their other results were not screened systematically; one
-that looks relevant, "Omega Meets Paxos: Leader Election and Stability without Eventual Timely Links", was noticed and not followed up.
+(`web:full-text lead`), two of which were included. Their other results were not screened systematically. One of them,
+"Omega Meets Paxos: Leader Election and Stability without Eventual Timely Links", was picked up in the follow-up (section 4).
 
-**Counts.** The six database queries gave 237 records, 218 after merging. alphaXiv added 15, forward
+**Counts before the follow-up.** The six database queries gave 237 records, 218 after merging. alphaXiv added 15, forward
 chasing 30 and the reference lists 2 (U001 to U265). The Crossref queries gave 366 distinct records, of which 353 remained
-after merging, and web leads added 4 (U266 to U622). `update-2026-12-23.csv` lists all 622 with decisions:
+after merging, and web leads added 4 (U266 to U622). U001 to U622 in `update-2026-12-23.csv` are these 622 records:
 13 had already been screened in September and 609 were new. Of the new ones, 498 were excluded on title, 81 on title
 and abstract, and 30 went to full text (8 not obtained, 3 excluded, 19 included). Spanner
 (`corbett2013`), tagged as background in September, was re-tagged as a study and included, which makes 20
 additions. *Paxos Made Live* (`chandra2007`) was excluded at full text and is cited as background.
+
+## 4. Follow-up, 2026-12-23
+
+A separate session of the same AI system reviewed the study adversarially after section 3 was complete. It is not an outside review. For the survey it had five consequences.
+
+1. **Missed works.** The reviewer named Nerio, Flease and "Omega Meets Paxos". The first two had been returned by no query. All three were screened and included.
+2. **More searches.** They cover leases and the claim that no analysis under acceleration or gravity was found.
+
+| Source | Exact query | Records | Status |
+|---|---|---|---|
+| alphaXiv | "Lease algorithms and fault-tolerant lease coordination and their clock assumptions (clock drift, clock skew, synchronized clocks), including leases for local reads in replicated state machines" | 9 | complete (ranked list) |
+| alphaXiv | "Relativistic distributed computing in curved spacetime or with accelerating nodes: clocks, leases, timeouts, consensus under general relativity" | 11 | complete (ranked list) |
+| alphaXiv | "Leases, timeouts or physical clocks used for safety when servers accelerate or sit at different gravitational potentials (gravitational time dilation, static spacetime, Shapiro delay) in distributed systems or satellite systems" | 12 | complete (ranked list) |
+| Web search | `distributed system lease timeout safety "general relativity" OR "gravitational time dilation" OR "accelerating" clock rate bound Doppler factor consensus leader lease` | not counted | nothing relevant found |
+| Web search | `synchronized clocks in state machine replication NINeS 2026 OASIcs leases clock assumptions paper` | not counted | complete |
+
+   Named works were also looked up one at a time to find full texts. The records that were new are U623 to U648.
+3. **One criterion applied evenly.** IC2 had been met by a paper that ports a quorum lease to a Raft variant without discussing clocks (`wang2019`), while similar papers had been excluded under it.
+   `wang2019` is now excluded and cited as background.
+4. **Full texts.** An author copy of FaTLease (`hupfeld2008`) was found and the study included. One text obtained late was excluded.
+5. **The forward export.** `litmaps-forward.bib` has 64 entries: 8 seeds and 56 citing records. `studies.csv` has 63 rows from it, because 7 records are listed twice, under a citation key and
+   under a second row whose identifier ends in `#L`. The 29 rows with code EC5 are 17 merged versions, 5 works already found and these 7 double listings. That leaves 34 new works, as the paper says.
+
+The reference lists of the works added here were not followed, except for one lead (`fetzer2006`, not obtained). An older paper seen on the way, Fetzer and Cristian, "A Highly Available Local Leader Election Service" (1999), was not screened.
+
+**Counts after the follow-up.** `update-2026-12-23.csv` has 648 records: 13 known from September and 635 new. Of the new ones, 515 were excluded on title and 81 on title and abstract; 39 went to full text
+(7 not obtained, 10 excluded, 22 included). With Spanner this makes 23 additions and 64 studies: 41 from September and 23 from December. *Paxos Made Live* (`chandra2007`) was excluded at
+full text and is cited as background.
 
 Decisions in this update were made by one AI agent. The author has not yet reviewed them.

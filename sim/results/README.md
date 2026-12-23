@@ -32,12 +32,31 @@ A share of zero at small rho does not mean the plain lease is safe there. A new 
 
 ![Speed](speed.svg)
 
-This illustrates Proposition 3 of the paper. With the classical lease T, no read is stale for all observers, but some are stale for some observers. Dividing the lease by the Doppler factor k removes both. The zeros at low speed have the same cause as in section 3; the proof shows that the classical lease can fail at every speed.
+A read counts if it missed a write that had been acknowledged, or a write that another read had already returned. With the classical lease T, no read is stale for all observers, but some are stale for some observers. Dividing the lease by the Doppler factor k removes both, as Proposition 2 of the paper says. The zeros at low speed have the same cause as in section 3; section 6 shows that the classical lease can fail there too.
 
-The leader keeps one velocity throughout, so these runs meet the assumptions of Propositions 2 and 3 exactly.
+The leader keeps one velocity throughout and the clocks are ideal.
 
 ## 5. Speed: the leader turns back
 
 ![Twin](twin.svg)
 
-Proposition 3 needs a leader that does not accelerate. Here it does. Proposition 2 does not cover this case either, so the T/k line is an observation, not a guarantee.
+A leader that turns back collects less time on its own clock than the voters, so the classical lease is too long for everyone. Dividing by the time-dilation factor gamma is enough to remove reads that are stale for all observers (Proposition 3), and dividing by k also satisfies observers who move (Proposition 2).
+
+## 6. The longest safe lease
+
+![Limit](limit.svg)
+
+Sections 3 to 5 use random schedules, which hide small excesses. Here the schedule leaves almost no slack: another server asks for the voter's vote every 0.5 ms and commits a write as soon as it wins. The table gives the longest lease, as a share of T, without a bad read in 12 runs, found by bisection. The formulas are the limits proved in the paper. The measured values lie slightly above them because reads, writes and vote requests come in steps of 0.5 to 1 ms and heartbeats in steps of 2 ms, against T = 150 ms.
+
+| Leader's speed | No disputed read, leader flies past | 1/k | No read stale for all, leader returns | 1/gamma |
+|---:|---:|---:|---:|---:|
+| 0.0 | 1.004 | 1.000 | 1.004 | 1.000 |
+| 0.1 | 0.909 | 0.905 | 0.999 | 0.995 |
+| 0.2 | 0.820 | 0.816 | 0.984 | 0.980 |
+| 0.3 | 0.736 | 0.734 | 0.958 | 0.954 |
+| 0.4 | 0.660 | 0.655 | 0.921 | 0.917 |
+| 0.5 | 0.580 | 0.577 | 0.870 | 0.866 |
+| 0.6 | 0.503 | 0.500 | 0.805 | 0.800 |
+| 0.7 | 0.421 | 0.420 | 0.719 | 0.714 |
+| 0.8 | 0.334 | 0.333 | 0.605 | 0.600 |
+| 0.9 | 0.230 | 0.229 | 0.441 | 0.436 |

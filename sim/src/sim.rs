@@ -24,8 +24,33 @@ pub enum LeaseRule {
     Plain,
     /// T (1 - rho) / (1 + rho)
     Drift,
-    /// T (1 - rho) / ((1 + rho) k)
+    /// T (1 - rho) / ((1 + rho) k): enough for every observer
     DriftAndDoppler,
+    /// T (1 - rho) / ((1 + rho) gamma): enough for everything that a signal can reveal
+    DriftAndDilation,
+}
+
+/// Bugs that the tests plant, to show that the checks notice them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Bug {
+    /// Votes and acknowledgements needed, instead of a majority
+    Quorum(usize),
+    /// The lease is longer than the rule says, by this factor
+    LongLease(f64),
+    /// A voter withholds its vote for this fraction of T only
+    ShortPromise(f64),
+    /// A restarted voter forgets that it may have heard from a leader
+    RestartForgetsLeader,
+    /// A vote is not saved before a crash
+    ForgetVote,
+    /// A server votes twice in one term
+    DoubleVote,
+    /// A server votes for candidates whose log is behind its own
+    NoLogCheck,
+    /// ReadIndex accepts the round before the read
+    OldRound,
+    /// A new leader reads before it has committed an entry of its own term
+    Unsettled,
 }
 
 #[derive(Clone, Debug)]
@@ -44,22 +69,28 @@ pub struct Config {
     pub lease_rule: LeaseRule,
     /// Bounds that the lease rule assumes. The simulator does not enforce them.
     pub rho_bound: f64,
+    /// Speed used for k: the leader's and the voters' speeds in one inertial frame, combined by the
+    /// relativistic addition of velocities. Speed used for gamma: the leader's alone.
     pub beta_bound: f64,
     pub write_every: f64,
     pub read_every: f64,
     pub clients_from: f64,
-    /// Votes and acknowledgements needed. `None` means a majority. Used to plant a bug.
-    pub quorum: Option<usize>,
+    /// Each server's client acts this much later than the client of the server before it.
+    pub client_gap: f64,
+    pub bug: Option<Bug>,
 }
 
 impl Config {
     pub fn lease_length(&self) -> f64 {
         let drift = (1.0 - self.rho_bound) / (1.0 + self.rho_bound);
+        let bug = if let Some(Bug::LongLease(x)) = self.bug { x } else { 1.0 };
         self.election_timeout.0
+            * bug
             * match self.lease_rule {
                 LeaseRule::Plain => 1.0,
                 LeaseRule::Drift => drift,
                 LeaseRule::DriftAndDoppler => drift / doppler(self.beta_bound),
+                LeaseRule::DriftAndDilation => drift / gamma(self.beta_bound),
             }
     }
 }
@@ -79,10 +110,15 @@ pub enum Fault {
     Restart(usize),
     /// Cut one server off from all others, in both directions.
     Isolate(usize),
+    /// Everything that this server sends is lost, but it still receives.
+    Mute(usize),
     /// Undo every cut of this server.
     Rejoin(usize),
     CutLink(usize, usize),
     HealAll,
+    /// The election timer of this server fires now. Ignored within T of hearing from a leader when
+    /// votes are sticky, so this only chooses among timings that the protocol allows.
+    TimeOut(usize),
 }
 
 #[derive(Clone, Debug)]
@@ -137,6 +173,9 @@ pub struct Op {
     pub resp: Option<Event>,
     /// Write: its log index once committed. Read: number of committed entries it saw.
     pub index: usize,
+    /// Client writes among those entries (for a write, including itself). `usize::MAX` if the
+    /// operation has no place in the committed log. Filled in at the end of the run.
+    pub writes: usize,
     /// Read answered from a lease, without messages.
     pub by_lease: bool,
 }
@@ -145,9 +184,10 @@ pub struct Op {
 pub enum Verdict {
     /// Every observer agrees that the read is up to date.
     Fresh,
-    /// Some observers say that a missed write had already completed. Others disagree.
+    /// Some observers say that a missed write had already completed, or that another read had
+    /// already returned it. Others disagree.
     FrameDependent,
-    /// A signal from a missed, completed write could have reached the reader first.
+    /// As above, for all observers: news of it could have reached the reader first.
     Stale,
     Unanswered,
 }
@@ -195,14 +235,19 @@ impl Run {
         &s[s.partition_point(|s| s.t <= t).max(1) - 1]
     }
 
-    /// Compares a read with every write it missed, using only signals and never a global clock.
+    /// When each operation completed that shows a newer state than `read` did: writes that it
+    /// missed, and other reads that saw such a write.
+    pub fn newer<'a>(&'a self, read: &'a Op) -> impl Iterator<Item = Event> + 'a {
+        self.ops.iter().filter(|o| o.writes > read.writes).filter_map(|o| o.resp)
+    }
+
+    /// Compares a read with every newer operation, using only signals and never a global clock.
     pub fn verdict(&self, physics: Physics, read: &Op) -> Verdict {
         if read.resp.is_none() {
             return Verdict::Unanswered;
         }
         let mut worst = Verdict::Fresh;
-        for w in self.ops.iter().filter(|w| !w.is_read && w.index > read.index) {
-            let Some(done) = w.resp else { continue };
+        for done in self.newer(read) {
             // `inv` first: events that coincide count as concurrent, not as stale.
             if physics.precedes(read.inv, done) {
                 continue;
@@ -213,6 +258,22 @@ impl Run {
             worst = Verdict::FrameDependent;
         }
         worst
+    }
+
+    /// Pairs that break condition (2) of the paper: `x` comes before `y` in the order of the proof
+    /// of Theorem 1, but `y` can have completed without a signal from the start of `x`. If there are
+    /// none, that one order linearizes the whole history for every observer (R3).
+    /// Unlike `verdict`, this covers all pairs of operations.
+    pub fn uncertified(&self, physics: Physics) -> usize {
+        let mut order: Vec<&Op> = self.ops.iter().filter(|o| o.writes != usize::MAX).collect();
+        // Log order; a read comes after the last entry it saw; equal reads as their leader served them.
+        order.sort_by(|a, b| (a.index, a.is_read).cmp(&(b.index, b.is_read)).then(a.inv.t.total_cmp(&b.inv.t)));
+        let mut bad = 0;
+        for (j, y) in order.iter().enumerate() {
+            let Some(done) = y.resp else { continue };
+            bad += order[..j].iter().filter(|x| !physics.precedes(x.inv, done)).count();
+        }
+        bad
     }
 
     /// Share of the run during which some server acts as leader.
@@ -270,6 +331,7 @@ enum What {
     ElectionTimer(usize, u64),
     Heartbeat(usize, u64),
     Clients { read: bool },
+    Client { node: usize, read: bool },
     Fault(Fault),
 }
 
@@ -302,6 +364,8 @@ struct Sim<'a> {
     out: Run,
     /// First entry seen committed at each index, for checking State Machine Safety.
     committed: Vec<Entry>,
+    /// Term of the leader that committed each of them.
+    committed_in: Vec<u64>,
     leader_of: BTreeMap<u64, usize>,
 }
 
@@ -336,6 +400,7 @@ pub fn simulate(s: &Scenario) -> Run {
         cut: vec![vec![false; n]; n],
         out: Run { snaps: vec![vec![]; n], ..Run::default() },
         committed: vec![],
+        committed_in: vec![],
         leader_of: BTreeMap::new(),
     };
     for i in 0..n {
@@ -359,15 +424,37 @@ pub fn simulate(s: &Scenario) -> Run {
         sim.t = t;
         sim.handle(what);
     }
-    sim.out
+    sim.finish()
 }
 
 impl Sim<'_> {
+    /// Gives every operation its place in the committed log.
+    fn finish(mut self) -> Run {
+        let mut writes = vec![0; self.committed.len() + 1];
+        for (k, e) in self.committed.iter().enumerate() {
+            writes[k + 1] = writes[k];
+            if let Some(op) = e.write {
+                writes[k + 1] += 1;
+                let o = &mut self.out.ops[op];
+                if o.writes != usize::MAX || (o.resp.is_some() && o.index != k + 1) {
+                    self.out.violations.push(format!("write {op} is misplaced in the committed log"));
+                }
+                (o.index, o.writes) = (k + 1, writes[k + 1]);
+            }
+        }
+        for o in self.out.ops.iter_mut().filter(|o| o.is_read && o.resp.is_some()) {
+            o.writes = writes[o.index];
+        }
+        self.out
+    }
+    fn has(&self, b: Bug) -> bool {
+        self.s.config.bug == Some(b)
+    }
     fn n(&self) -> usize {
         self.nodes.len()
     }
     fn quorum(&self) -> usize {
-        self.s.config.quorum.unwrap_or(self.n() / 2 + 1)
+        if let Some(Bug::Quorum(q)) = self.s.config.bug { q } else { self.n() / 2 + 1 }
     }
     fn here(&self, i: usize) -> Event {
         self.s.nodes[i].world.at(self.t)
@@ -503,9 +590,10 @@ impl Sim<'_> {
         }
         self.leader_of.insert(term, i);
         self.out.leaders.push((self.t, i, term));
-        // Leader Completeness: a new leader holds every committed entry.
+        // Leader Completeness: a new leader holds every entry committed in an earlier term. It can win
+        // a term after a leader of a later term has already committed; those entries don't count.
         let log = &self.nodes[i].log;
-        if self.committed.iter().enumerate().any(|(k, e)| log.get(k) != Some(e)) {
+        if self.committed.iter().zip(&self.committed_in).enumerate().any(|(k, (e, &by))| by < term && log.get(k) != Some(e)) {
             self.out.violations.push(format!("leader of term {term} lacks a committed entry"));
         }
         self.note(i, format!("becomes leader of term {term}"));
@@ -541,7 +629,10 @@ impl Sim<'_> {
         for k in self.nodes[i].commit..to {
             let e = self.nodes[i].log[k];
             match self.committed.get(k) {
-                None => self.committed.push(e),
+                None => {
+                    self.committed.push(e);
+                    self.committed_in.push(self.nodes[i].term);
+                }
                 Some(&c) if c != e => {
                     self.out.violations.push(format!("two different entries committed at index {}", k + 1))
                 }
@@ -561,7 +652,7 @@ impl Sim<'_> {
     /// True once the leader has committed an entry of its own term, so its commit index is current.
     fn settled(&self, i: usize) -> bool {
         let n = &self.nodes[i];
-        n.commit > 0 && n.log[n.commit - 1].term == n.term
+        self.has(Bug::Unsettled) || n.commit > 0 && n.log[n.commit - 1].term == n.term
     }
 
     fn answer(&mut self, op: usize, by_lease: bool) {
@@ -583,7 +674,9 @@ impl Sim<'_> {
         let q = self.quorum();
         let n = &self.nodes[i];
         let (matched, round) = (kth(n.log.len(), &n.matched, q), kth(n.rounds.len(), &n.acked, q));
-        // Only entries of the leader's own term are committed by counting (Raft, section 5.4.2).
+        // Only entries of the leader's own term are committed by counting (Raft, section 5.4.2). Here
+        // every append reaches the end of the log, which holds the leader's own no-op, so the check
+        // never blocks. Protocols that send entries in batches need it.
         if matched > n.commit && n.log[matched - 1].term == n.term {
             self.set_commit(i, matched);
         }
@@ -603,17 +696,18 @@ impl Sim<'_> {
             Role::Leader => (n.good_round > 0).then(|| n.rounds[n.good_round - 1].0),
             _ => n.heard.map(|h| h.0),
         };
-        heard.is_some_and(|h| self.clock(i) < h + self.s.config.election_timeout.0 - 1e-9)
+        let part = if let Some(Bug::ShortPromise(x)) = self.s.config.bug { x } else { 1.0 };
+        heard.is_some_and(|h| self.clock(i) < h + part * self.s.config.election_timeout.0 - 1e-9)
     }
 
     fn would_vote(&self, i: usize, last: (u64, usize)) -> bool {
-        last >= self.last(i)
+        self.has(Bug::NoLogCheck) || last >= self.last(i)
     }
 
     fn client(&mut self, i: usize, read: bool) {
         let op = self.out.ops.len();
         let inv = self.here(i);
-        self.out.ops.push(Op { node: i, is_read: read, inv, resp: None, index: usize::MAX, by_lease: false });
+        self.out.ops.push(Op { node: i, is_read: read, inv, resp: None, index: usize::MAX, writes: usize::MAX, by_lease: false });
         if !read {
             let term = self.nodes[i].term;
             self.nodes[i].log.push(Entry { term, write: Some(op) });
@@ -629,7 +723,7 @@ impl Sim<'_> {
             self.answer(op, leased);
         } else {
             self.replicate(i);
-            let round = self.nodes[i].rounds.len();
+            let round = self.nodes[i].rounds.len() - self.has(Bug::OldRound) as usize;
             self.nodes[i].waiting.push((op, round));
         }
     }
@@ -676,15 +770,22 @@ impl Sim<'_> {
                 }
             }
             What::Clients { read } => {
-                for i in 0..self.n() {
-                    if self.nodes[i].alive && self.nodes[i].role == Role::Leader {
-                        self.client(i, read);
-                        self.snap(i);
+                let c = &self.s.config;
+                for node in 0..self.n() {
+                    if c.client_gap > 0.0 {
+                        self.push(self.t + c.client_gap * node as f64, What::Client { node, read });
+                    } else {
+                        self.handle(What::Client { node, read });
                     }
                 }
-                let c = &self.s.config;
                 let next = self.t + if read { c.read_every } else { c.write_every };
                 self.push(next, What::Clients { read });
+            }
+            What::Client { node, read } => {
+                if self.nodes[node].alive && self.nodes[node].role == Role::Leader {
+                    self.client(node, read);
+                    self.snap(node);
+                }
             }
             What::Fault(f) => self.fault(f),
         }
@@ -708,6 +809,10 @@ impl Sim<'_> {
                 set(i, true);
                 self.note(i, "is cut off from the network".into());
             }
+            Fault::Mute(i) => {
+                self.cut[i] = vec![true; all];
+                self.note(i, "can no longer send".into());
+            }
             Fault::Rejoin(i) => {
                 set(i, false);
                 self.note(i, "is connected again".into());
@@ -721,11 +826,22 @@ impl Sim<'_> {
                 self.cut = vec![vec![false; all]; all];
                 self.note(0, "and all others: every link works again".into());
             }
+            Fault::TimeOut(i) => {
+                let sticky = self.s.config.sticky_votes && self.within_timeout_of_leader(i);
+                if !sticky {
+                    let g = self.nodes[i].election_gen;
+                    self.handle(What::ElectionTimer(i, g));
+                }
+            }
             Fault::Crash(i) if self.nodes[i].alive => {
+                let forget = self.has(Bug::ForgetVote);
                 let n = &mut self.nodes[i];
                 n.alive = false;
                 n.role = Role::Follower;
                 n.commit = 0;
+                if forget {
+                    n.voted_for = None;
+                }
                 n.votes.clear();
                 n.waiting.clear();
                 n.election_gen += 1;
@@ -736,7 +852,7 @@ impl Sim<'_> {
             Fault::Restart(i) if !self.nodes[i].alive => {
                 self.nodes[i].alive = true;
                 // It may have acknowledged a heartbeat just before the crash, so it waits a full T.
-                self.nodes[i].heard = Some((self.clock(i), self.t));
+                self.nodes[i].heard = (!self.has(Bug::RestartForgetsLeader)).then(|| (self.clock(i), self.t));
                 self.reset_election(i, None);
                 self.note(i, "restarts with the term, vote and log it had saved".into());
                 self.snap(i);
@@ -771,7 +887,7 @@ impl Sim<'_> {
                     self.step_down(i, term);
                 }
                 let n = &self.nodes[i];
-                let free = n.voted_for.is_none_or(|v| v == from);
+                let free = self.has(Bug::DoubleVote) || n.voted_for.is_none_or(|v| v == from);
                 let granted = term == n.term && free && self.would_vote(i, last);
                 if granted {
                     self.nodes[i].voted_for = Some(from);
@@ -791,7 +907,9 @@ impl Sim<'_> {
             Kind::Append { term, prev, prev_term, entries, commit, round } => {
                 if term < self.nodes[i].term {
                     let term = self.nodes[i].term;
-                    self.send(i, from, Kind::AppendReply { term, ok: false, matched: 0, round });
+                    // Round 0: this must not count as an acknowledgement. The sender may since have
+                    // become the leader of this newer term, with rounds of its own.
+                    self.send(i, from, Kind::AppendReply { term, ok: false, matched: 0, round: 0 });
                     return;
                 }
                 if term > self.nodes[i].term || self.nodes[i].role != Role::Follower {

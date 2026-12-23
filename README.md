@@ -22,15 +22,15 @@ actually matter. This AI-driven survey is how I looked for the answer.
 
 ## What the literature shows
 
-The survey covers 61 studies: 41 from September 2026 and 20 added in December 2026. Reading
+The survey covers 64 studies: 41 from September 2026 and 23 added in December 2026. Reading
 depth was uneven and is recorded per study in `review/studies.csv`.
 
 1. **The safety of Raft's log needs no clocks.** It depends on no timing assumption, and it has
    been proved to survive relativistic causality (Aeini and Golab 2026; Jayanti 2025).
 2. **Work on delay, loss and partitions mostly concerns liveness and performance.** The
    exceptions are safety violations found in implementations.
-3. **Leases are where clocks matter for safety.** Lease designs state their clock assumption in
-   four different ways, almost always against a common time. One study, *PaxosLease in
+3. **Leases are where clocks matter for safety.** Most lease designs assume a bound on clock rates or a
+   bound on the difference between clocks, and nearly all compare distant events in a common time. One study, *PaxosLease in
    Relativistic Inertial Frames* (Trencséni, October 2026), analyses leases in special
    relativity, for a protocol other than Raft and for inertial participants. No study was found
    on Raft's leader lease or lease reads in relativistic spacetime, or on any lease under
@@ -46,8 +46,12 @@ moment at which each voter in the lease quorum may vote again.
 - For an inertial leader in flat spacetime this holds if the usual lease bound is also divided by
   the relativistic Doppler factor k = √((1+β)/(1−β)), where β bounds the voters' speed relative to the
   leader as a fraction of the speed of light. The same factor appears in the PaxosLease result above.
+- If the leader accelerates, a second factor k for its own speed is needed. Static gravity adds the ratio of the
+  slowest leader clock to the fastest voter clock. In flat spacetime, already with three
+  servers, no longer lease guarantees linearizability in every frame in the worst case that the speed and clock bounds allow.
 - The usual bound alone, with an inertial leader, still prevents any stale read that a signal could
-  reveal. It does not give linearizability in every frame.
+  reveal. It does not give linearizability in every frame. A leader that flies out and back can serve
+  reads that are stale for everyone unless its lease also shrinks by √(1−β²).
 - The cost is small: 0.5 ms for a 10 s lease between satellites in low Earth orbit (β = 5·10⁻⁵).
 
 This replaces a conjecture in the September version that was wrong. The proofs are written out in the
@@ -73,9 +77,9 @@ The [experiments](sim/results/README.md) measure how often each way of reading g
 
 1. Can the theorem's assumptions be derived from a mechanised model of Raft itself, and does it extend to
    membership changes and leadership transfer?
-2. What timer rule works for an accelerating leader or in a gravitational field?
+2. What is the best timer rule for servers on known paths, such as satellites, and what works in a spacetime that is not static?
 3. Do follower, quorum and roster leases admit the same treatment?
-4. In which realistic configurations does the Doppler factor exceed the margin already
+4. In which realistic configurations do these factors exceed the margin already
    allowed for clock drift?
 
 ## What has not been done
@@ -96,8 +100,8 @@ The [experiments](sim/results/README.md) measure how often each way of reading g
 | `paper/refs-update.bib` | References added in December 2026, not yet in Zotero. |
 | `review/search-log.md` | Exact queries, dates, hit counts, failed sources, screening codes, departures from the protocol. |
 | `review/studies.csv` | September records, plus every December record that reached full text: decisions, reasons, reading depth. |
-| `review/update-2026-12-23.csv` | All 622 records of the December update with decisions. |
-| `review/cards.md` | Data-extraction cards for the 61 included studies, written by the AI system. |
+| `review/update-2026-12-23.csv` | All 648 records of the December update with decisions. |
+| `review/cards.md` | Data-extraction cards for the 64 included studies, written by the AI system. |
 | `review/blind-check.csv` | Sample prepared for a blind human re-screening. **Not yet filled in.** |
 | `review/litmaps-forward.bib` | Forward-citation export used for snowballing. |
 | `proofs/` | Lean 4 proofs of the lease condition. Run `lake build` there. |
@@ -114,10 +118,10 @@ where its limits are.
 |---|---|---|
 | September 2026, chat | Claude (model version not recorded) | Research questions, search strings, first searches and screening, first draft |
 | September and October 2026, repository | Claude Code, Claude Opus 5.5 | Screening, full-text retrieval, extraction, citation chasing, claim checks, README |
-| December 2026, repository | Claude Code, Claude Opus 5.6 | Critical review of the first version, update search, 20 new cards, lease condition and proofs, Lean formalisation, Rust simulator and experiments, rewriting |
+| December 2026, repository | Claude Code, Claude Opus 5.6 | Critical review of the first version, update search, 23 new cards, lease condition and proofs, Lean formalisation, Rust simulator and experiments, rewriting. A separate session then reviewed the result adversarially, and its findings were worked in |
 
-The December review was made by the same family of AI systems that wrote the first version. It is not
-an independent review.
+Both December reviews were made by the same family of AI systems that wrote the study. They are not
+independent reviews. The paper lists what the second one changed.
 
 ## History
 

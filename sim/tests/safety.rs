@@ -1,5 +1,8 @@
 use raft_spacetime::{lessons::*, physics::*, sim::*};
 
+/// Random hostile schedules. Everything here is allowed by the assumptions of the paper: clocks
+/// within their bound, servers that turn around at any time below their speed limit, elections at
+/// any time that the voters' promises allow, crashes with a quick restart, cuts, loss, slow messages.
 fn fuzz(seed: u64, special: bool, mode: ReadMode) -> Scenario {
     let mut r = Rng(seed.wrapping_mul(0x5851_F42D_4C95_7F2D) + 1);
     let mut s = newtonian(if r.f64() < 0.5 { 3 } else { 5 }, 2500.0);
@@ -10,29 +13,36 @@ fn fuzz(seed: u64, special: bool, mode: ReadMode) -> Scenario {
     s.config.check_quorum = r.f64() < 0.5;
     s.config.loss = 0.15 * r.f64();
     s.config.read_every = 7.0;
-    s.config.write_every = 23.0;
+    s.config.write_every = r.range((11.0, 60.0));
     s.config.lease_rule = LeaseRule::DriftAndDoppler;
-    s.config.rho_bound = 0.1;
+    s.config.client_gap = r.range((0.0, 5.0));
+    let slow = if r.f64() < 0.3 { 60.0 } else { 12.0 };
+    s.config.delay = (0.1, slow);
     let n = s.nodes.len();
+    let rho = 0.1;
+    s.config.rho_bound = rho;
     for node in &mut s.nodes {
-        node.clock_rate = r.range((0.9, 1.1));
+        node.clock_rate = r.range((1.0 - rho, 1.0 + rho));
     }
     if special {
-        // Exactly the assumptions of Proposition 2: ideal clocks, inertial servers, bounded speed.
-        // The servers pass each other in the middle of the run.
-        const V: f64 = 0.1;
+        let v = r.range((0.05, 0.4));
         s.config.physics = Physics::Special;
-        s.config.delay = (0.1, 3.0);
-        s.config.rho_bound = 0.0;
-        s.config.beta_bound = 2.0 * V / (1.0 + V * V);
+        s.config.delay = (0.1, 0.4 * slow);
+        s.config.beta_bound = 2.0 * v / (1.0 + v * v);
         for (i, node) in s.nodes.iter_mut().enumerate() {
-            let v = r.range((-V, V));
-            node.clock_rate = 1.0;
-            node.world = Worldline { x0: 3.0 * i as f64 - 1250.0 * v, legs: vec![(0.0, v)] };
+            // Out and back, so that the servers stay in reach of each other.
+            let (mut t, mut legs) = (0.0, vec![]);
+            while t < 2500.0 {
+                let (d, u) = (r.range((20.0, 120.0)), r.range((-v, v)));
+                legs.extend([(t, u), (t + d, -u)]);
+                t += 2.0 * d;
+            }
+            node.world = Worldline { x0: 3.0 * i as f64, legs };
         }
     }
+    let pick = |r: &mut Rng| (r.f64() * n as f64) as usize;
     for _ in 0..14 {
-        let (t, i) = (r.range((150.0, 2300.0)), (r.f64() * n as f64) as usize);
+        let (t, i) = (r.range((150.0, 2300.0)), pick(&mut r));
         let f = match (r.f64() * 5.0) as u32 {
             0 => Fault::Crash(i),
             1 | 2 => Fault::Isolate(i),
@@ -42,19 +52,38 @@ fn fuzz(seed: u64, special: bool, mode: ReadMode) -> Scenario {
         s.faults.push((t, f));
         s.faults.push((t + r.range((50.0, 500.0)), if matches!(f, Fault::Crash(_)) { Fault::Restart(i) } else { Fault::Rejoin(i) }));
     }
+    for _ in 0..25 {
+        // Several candidates at almost the same moment, and a server that restarts at once.
+        let (t, i) = (r.range((150.0, 2300.0)), pick(&mut r));
+        for _ in 0..2 {
+            s.faults.push((t + r.range((0.0, 6.0)), Fault::TimeOut(pick(&mut r))));
+        }
+        let c = t + r.range((0.0, 12.0));
+        s.faults.push((c, Fault::Crash(i)));
+        s.faults.push((c + r.range((0.0, 4.0)), Fault::Restart(i)));
+    }
     s
 }
 
-struct Tally { violations: usize, bad: usize, reads: usize, writes: usize, leaders: usize }
+#[derive(Debug, Default)]
+struct Tally { violations: usize, frame: usize, stale: usize, uncertified: usize, reads: usize, leased: usize, writes: usize, leaders: usize }
+
+impl Tally {
+    fn faults(&self) -> [usize; 4] { [self.violations, self.stale, self.frame, self.uncertified] }
+    fn clean(&self) -> bool { self.faults() == [0; 4] }
+}
 
 fn tally(runs: impl Iterator<Item = Scenario>) -> Tally {
-    let mut t = Tally { violations: 0, bad: 0, reads: 0, writes: 0, leaders: 0 };
+    let mut t = Tally::default();
     for s in runs {
         let r = simulate(&s);
         let p = s.config.physics;
         t.violations += r.violations.len();
-        t.bad += r.count(p, Verdict::Stale) + r.count(p, Verdict::FrameDependent);
+        t.stale += r.count(p, Verdict::Stale);
+        t.frame += r.count(p, Verdict::FrameDependent);
+        t.uncertified += r.uncertified(p);
         t.reads += r.ops.iter().filter(|o| o.is_read && o.resp.is_some()).count();
+        t.leased += r.ops.iter().filter(|o| o.is_read && o.by_lease).count();
         t.writes += r.committed_writes();
         t.leaders += r.leaders.len();
     }
@@ -65,10 +94,11 @@ const RUNS: u64 = 1500;
 
 fn check(special: bool, mode: ReadMode) {
     let t = tally((0..RUNS).map(|i| fuzz(i, special, mode)));
-    println!("special={special} {mode:?}: {} reads, {} writes, {} leaders", t.reads, t.writes, t.leaders);
+    println!("special={special} {mode:?}: {t:?}");
     // The runs must be busy enough to mean something.
-    assert!(t.reads > 50_000 && t.writes > 30_000 && 2 * t.leaders > 3 * RUNS as usize);
-    assert_eq!((t.violations, t.bad), (0, 0));
+    assert!(t.reads > 50_000 && t.writes > 15_000 && 2 * t.leaders > 3 * RUNS as usize);
+    assert!(mode != ReadMode::Lease || t.leased > 30_000);
+    assert!(t.clean());
 }
 
 #[test] fn newtonian_read_index_is_safe() { check(false, ReadMode::ReadIndex) }
@@ -76,21 +106,57 @@ fn check(special: bool, mode: ReadMode) {
 #[test] fn special_read_index_is_safe() { check(true, ReadMode::ReadIndex) }
 #[test] fn special_lease_is_safe() { check(true, ReadMode::Lease) }
 
+// The timer rules. `tight` leaves almost no slack, so each rule must pass as it is and fail when the
+// lease is 3% longer. Random schedules cannot tell the rules apart; this can.
+
+fn tight_runs(rule: LeaseRule, path: Path, beta: f64, rho: f64, bug: Option<Bug>) -> Tally {
+    let physics = if beta == 0.0 { Physics::Newtonian } else { Physics::Special };
+    let t = tally((0..12).map(|i| {
+        let mut s = tight(physics, rho, beta, path, rule, i);
+        s.config.bug = bug;
+        s
+    }));
+    // The old leader answered from its lease, and the new one was elected and committed.
+    assert!(t.leaders == 24 && t.leased > 500 && t.writes > 500, "{t:?}");
+    t
+}
+
+const LONGER: Option<Bug> = Some(Bug::LongLease(1.03));
+
 #[test]
-fn classical_lease_of_an_inertial_leader_is_never_stale_for_all() {
-    // Proposition 3 (1), with exactly its assumptions: ideal clocks, constant velocities, lease T.
-    let (mut stale, mut frame, mut reads) = (0, 0, 0);
-    for i in 0..RUNS {
-        let mut s = fuzz(i, true, ReadMode::Lease);
-        s.config.lease_rule = LeaseRule::Plain;
-        let r = simulate(&s);
-        stale += r.count(Physics::Special, Verdict::Stale);
-        frame += r.count(Physics::Special, Verdict::FrameDependent);
-        reads += r.ops.iter().filter(|o| o.is_read && o.by_lease).count();
+fn drift_margin_is_exact() {
+    for rho in [0.0, 0.05, 0.2] {
+        assert!(tight_runs(LeaseRule::Drift, Path::Inertial, 0.0, rho, None).clean());
+        assert!(tight_runs(LeaseRule::Drift, Path::Inertial, 0.0, rho, LONGER).stale > 0, "{rho}");
     }
-    println!("lease T: {reads} lease reads, {frame} frame-dependent, {stale} stale for all");
-    assert!(reads > 50_000);
-    assert_eq!(stale, 0);
+}
+
+#[test]
+fn doppler_factor_is_exact() {
+    // Proposition 2 and Proposition 3 (2), with and without clock error.
+    for beta in [0.05, 0.1, 0.3, 0.6, 0.9] {
+        for rho in [0.0, 0.1] {
+            let run = |bug| tight_runs(LeaseRule::DriftAndDoppler, Path::Inertial, beta, rho, bug);
+            assert!(run(None).clean(), "{beta} {rho}");
+            assert!(run(LONGER).frame > 0, "{beta} {rho}");
+        }
+        assert!(tight_runs(LeaseRule::DriftAndDoppler, Path::Returns, beta, 0.1, None).clean(), "{beta}");
+    }
+}
+
+#[test]
+fn time_dilation_factor_is_exact_for_causal_staleness() {
+    // Proposition 3 (1) and (3). An inertial leader needs no factor at all.
+    for beta in [0.3, 0.6, 0.9] {
+        for rho in [0.0, 0.1] {
+            let t = tight_runs(LeaseRule::Drift, Path::Inertial, beta, rho, None);
+            assert!(t.stale == 0 && t.frame > 0, "{beta} {rho}");
+            let run = |bug| tight_runs(LeaseRule::DriftAndDilation, Path::Returns, beta, rho, bug).stale;
+            assert_eq!(run(None), 0, "{beta} {rho}");
+            assert!(run(LONGER) > 0, "{beta} {rho}");
+            assert!(tight_runs(LeaseRule::Drift, Path::Returns, beta, rho, None).stale > 0);
+        }
+    }
 }
 
 #[test]
@@ -112,31 +178,99 @@ fn only_the_doppler_factor_satisfies_every_observer() {
     assert_eq!(run(LeaseRule::DriftAndDoppler), (false, 0));
 }
 
-// Planted faults: the checks above must notice each of these.
+// Planted bugs: the checks above must notice each of these.
+
+/// `symptom` names what the bug must break, so that it is not caught for a side reason.
+fn fuzz_finds(bug: Bug, symptom: fn(&Tally) -> usize) {
+    let mut n = 0;
+    let found = (0..RUNS).any(|i| {
+        let mut s = fuzz(i, false, ReadMode::ReadIndex);
+        s.config.bug = Some(bug);
+        n += 1;
+        symptom(&tally(std::iter::once(s))) > 0
+    });
+    println!("{bug:?}: found after {n} runs");
+    assert!(found, "{bug:?} goes unnoticed");
+}
 
 #[test]
-fn a_quorum_below_a_majority_is_caught() {
-    let t = tally((0..300).map(|i| { let mut s = fuzz(i, false, ReadMode::ReadIndex); s.config.quorum = Some(s.nodes.len() / 2); s }));
+fn small_quorum_is_caught() {
+    let t = tally((0..300).map(|i| { let mut s = fuzz(i, false, ReadMode::ReadIndex); s.config.bug = Some(Bug::Quorum(s.nodes.len() / 2)); s }));
     assert!(t.violations > 0);
 }
+#[test] fn unchecked_reads_are_caught() { assert!(tally((0..300).map(|i| fuzz(i, false, ReadMode::Local))).stale > 0) }
+#[test] fn forgotten_vote_is_caught() { fuzz_finds(Bug::ForgetVote, |t| t.violations) }
+#[test] fn double_vote_is_caught() { fuzz_finds(Bug::DoubleVote, |t| t.violations) }
+#[test] fn missing_log_check_is_caught() { fuzz_finds(Bug::NoLogCheck, |t| t.violations) }
+
 #[test]
-fn unchecked_reads_are_caught() {
-    assert!(tally((0..300).map(|i| fuzz(i, false, ReadMode::Local))).bad > 0);
+fn every_log_check_can_fail() {
+    // The fifth check ("misplaced") guards the bookkeeping of the simulator; no planted bug reaches it.
+    let said = |bug, text: &str| (0..RUNS).any(|i| {
+        let mut s = fuzz(i, false, ReadMode::ReadIndex);
+        s.config.bug = Some(bug);
+        simulate(&s).violations.iter().any(|v| v.contains(text))
+    });
+    for (bug, text) in [(Bug::DoubleVote, "two leaders in term"), (Bug::NoLogCheck, "lacks a committed entry"),
+        (Bug::NoLogCheck, "overwrites a committed entry"), (Bug::NoLogCheck, "two different entries committed")] {
+        assert!(said(bug, text), "{bug:?} never leads to \"{text}\"");
+    }
+}
+
+#[test]
+fn read_index_with_an_old_round_is_caught() {
+    // Slow messages and few rounds: S3 can win and commit a write while the answer to S1's previous
+    // round is still on its way.
+    let run = |bug| tally((0..60_000).map(|i| {
+        let mut s = newtonian(3, 700.0);
+        s.seed = i;
+        let c = &mut s.config;
+        (c.election_timeout, c.heartbeat, c.delay) = ((3000.0, 6000.0), 1000.0, (0.1, 60.0));
+        (c.write_every, c.read_every, c.clients_from, c.bug) = (100.0, 100.0, 300.0, bug);
+        c.client_gap = 20.0;
+        let t = 500.0 + (i % 16) as f64;
+        s.faults = vec![(t - 0.1, Fault::CutLink(0, 2)), (t, Fault::TimeOut(2))];
+        s
+    }));
+    let (good, bad) = (run(None), run(Some(Bug::OldRound)));
+    println!("old round: {} stale reads of {}", bad.stale, bad.reads);
+    assert!(good.clean() && good.leaders > 20_000, "{good:?}");
+    assert!(bad.stale > 0 && bad.violations == 0);
+}
+#[test] fn reads_before_the_first_commit_are_caught() { fuzz_finds(Bug::Unsettled, |t| t.stale) }
+
+#[test]
+fn short_promise_is_caught() {
+    assert!(tight_runs(LeaseRule::Drift, Path::Inertial, 0.0, 0.0, Some(Bug::ShortPromise(0.97))).stale > 0);
 }
 #[test]
-fn a_lease_without_sticky_votes_is_caught() {
-    // One follower loses only its link to the leader; the leader is cut off somewhat later.
-    // Writes are rare, so that the follower's log stays complete and it can win.
-    let run = |sticky| tally((0..300).map(move |i| {
-        let mut s = partition(ReadMode::Lease, i);
-        s.config.sticky_votes = sticky;
-        s.config.read_every = 4.0;
-        s.config.write_every = 500.0;
-        s.faults = vec![(300.0, Fault::CutLink(0, 1)), (400.0 + (i % 250) as f64, Fault::Isolate(0))];
+fn restart_that_forgets_the_leader_is_caught() {
+    let run = |bug| tally((0..12).map(|i| {
+        let mut s = tight(Physics::Newtonian, 0.0, 0.0, Path::Inertial, LeaseRule::Drift, i);
+        let cut = s.faults[1].0;
+        s.faults.extend([(cut + 1.1, Fault::Crash(1)), (cut + 1.2, Fault::Restart(1))]);
+        s.config.bug = bug;
         s
-    })).bad;
-    assert_eq!(run(true), 0);
-    assert!(run(false) > 0);
+    }));
+    assert!(run(None).clean());
+    assert!(run(Some(Bug::RestartForgetsLeader)).stale > 0);
+}
+#[test]
+fn lease_without_sticky_votes_is_caught() {
+    let mut s = tight(Physics::Newtonian, 0.0, 0.0, Path::Inertial, LeaseRule::Drift, 0);
+    s.config.sticky_votes = false;
+    assert!(tally(std::iter::once(s)).stale > 0);
+}
+
+#[test]
+fn a_read_that_is_older_than_another_read_is_caught() {
+    // The write is committed and one read returns it, but its client has no answer yet.
+    let at = |t| Event { t, x: 0.0 };
+    let op = |is_read, inv, resp: Option<f64>, writes| Op { node: 0, is_read, inv: at(inv), resp: resp.map(at), index: writes, writes, by_lease: false };
+    let run = |second| Run { ops: vec![op(false, 0.0, None, 1), op(true, 1.0, Some(2.0), 1), op(true, second, Some(second + 1.0), 0)], ..Run::default() };
+    let (bad, good) = (run(3.0), run(1.5));
+    assert_eq!((bad.verdict(Physics::Newtonian, &bad.ops[2]), bad.uncertified(Physics::Newtonian)), (Verdict::Stale, 1));
+    assert_eq!((good.verdict(Physics::Newtonian, &good.ops[2]), good.uncertified(Physics::Newtonian)), (Verdict::Fresh, 0));
 }
 
 #[test]
@@ -181,6 +315,12 @@ fn physics_is_right() {
     assert!((doppler(0.6) - 2.0).abs() < 1e-12);
     // Light sent from x = 0 at t = 10 to a receiver at 0.6 t: arrives when t - 10 = 0.6 t.
     assert!((w.light_arrival(Event { t: 10.0, x: 0.0 }) - 25.0).abs() < 1e-6);
+    // Light just reaches x = 5 after 5 ms, in both directions, and not before.
+    for x in [5.0, -5.0] {
+        let (p, q) = (Event { t: 1.0, x: 2.0 }, |t| Event { t, x: 2.0 + x });
+        assert!(Physics::Special.precedes(p, q(6.0)) && !Physics::Special.precedes(p, q(5.99)));
+        assert!(Physics::Newtonian.precedes(p, q(1.0)) && !Physics::Newtonian.precedes(p, q(0.99)));
+    }
     // A boost keeps the interval, and so the causal order.
     let e = boost(Event { t: 5.0, x: 3.0 }, 0.5);
     assert!((e.t * e.t - e.x * e.x - 16.0).abs() < 1e-9);
@@ -195,8 +335,7 @@ fn observers_disagree_about_the_receding_leader() {
     let gap = |beta: f64| {
         let reads = r.ops.iter().filter(|o| o.is_read && r.verdict(Physics::Special, o) == Verdict::FrameDependent);
         let last = reads.last().unwrap();
-        r.ops.iter().filter(|w| !w.is_read && w.index > last.index).filter_map(|w| w.resp)
-            .map(|w| boost(last.inv, beta).t - boost(w, beta).t).fold(f64::MIN, f64::max)
+        r.newer(last).map(|w| boost(last.inv, beta).t - boost(w, beta).t).fold(f64::MIN, f64::max)
     };
     assert!(gap(0.0) < 0.0 && gap(0.5) > 0.0, "{} {}", gap(0.0), gap(0.5));
 }

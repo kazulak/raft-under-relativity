@@ -1,4 +1,4 @@
 import RaftLease.History
 import RaftLease.Raft
-import RaftLease.Minkowski
+import RaftLease.Spacetime
 import RaftLease.Counterexample

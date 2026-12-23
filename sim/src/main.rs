@@ -320,7 +320,7 @@ impl Viewer {
             if let (true, Some(h)) = (what, mouse) {
                 consider(h.distance(at), 10.0, &|| match (o.is_read, answered.is_some()) {
                     (true, true) => format!("Read at {}: saw {} log entries. {}{}", self.s.nodes[o.node].name, o.index,
-                        match verdict { Verdict::Fresh => "Fresh.", Verdict::Stale => "Stale: it missed a write that had completed.", _ => "Observers disagree whether a missed write had completed." },
+                        match verdict { Verdict::Fresh => "Fresh.", Verdict::Stale => "Stale: something newer had already been written or read.", _ => "Observers disagree whether something newer had already been written or read." },
                         if o.by_lease { " Served from the lease, with no messages." } else { "" }),
                     (true, false) => format!("Read at {}: waiting for a majority", self.s.nodes[o.node].name),
                     _ => format!("Write finished at {}: log entry {}", self.s.nodes[o.node].name, o.index),
@@ -382,14 +382,13 @@ impl Viewer {
         }
     }
 
-    /// The latest visible read whose verdict depends on the observer, with a write that it missed.
+    /// The latest visible read whose verdict depends on the observer, with the end of a newer operation.
     fn disputed(&self, v: &View) -> Option<(Event, Event)> {
         let ph = self.s.config.physics;
         self.run.ops.iter().zip(&self.verdicts).rev()
             .filter(|(o, d)| **d == Verdict::FrameDependent && v.frame(o.inv).t <= 0.0)
             .find_map(|(o, _)| {
-                self.run.ops.iter().filter(|w| !w.is_read && w.index > o.index)
-                    .filter_map(|w| w.resp)
+                self.run.newer(o)
                     .find(|w| !ph.precedes(o.inv, *w) && v.frame(*w).t <= 0.0)
                     .map(|w| (o.inv, w))
             })
@@ -439,10 +438,12 @@ impl Viewer {
         }
         if c.read_mode == ReadMode::Lease {
             ComboBox::from_id_salt("rule").width(230.0)
-                .selected_text(match c.lease_rule { LeaseRule::Plain => "Lease = T", LeaseRule::Drift => "T with drift margin", _ => "T with drift margin, divided by k" })
+                .selected_text(match c.lease_rule { LeaseRule::Plain => "Lease = T", LeaseRule::Drift => "T with drift margin",
+                    LeaseRule::DriftAndDilation => "T with drift margin, divided by gamma", LeaseRule::DriftAndDoppler => "T with drift margin, divided by k" })
                 .show_ui(ui, |ui| {
                     changed |= ui.selectable_value(&mut c.lease_rule, LeaseRule::Plain, "Lease = T").changed();
                     changed |= ui.selectable_value(&mut c.lease_rule, LeaseRule::Drift, "T with drift margin").changed();
+                    changed |= ui.selectable_value(&mut c.lease_rule, LeaseRule::DriftAndDilation, "T with drift margin, divided by gamma").changed();
                     changed |= ui.selectable_value(&mut c.lease_rule, LeaseRule::DriftAndDoppler, "T with drift margin, divided by k").changed();
                 });
             ui.label(RichText::new(format!("Lease length: {:.0} ms on the leader's clock", c.lease_length())).size(12.0).color(DIM));

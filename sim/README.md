@@ -12,8 +12,8 @@ You need [Rust](https://rustup.rs). From this folder:
 
 ```
 cargo run --release                                                  # the viewer
-cargo run --release --no-default-features --bin experiments          # about 30 s; writes results/
-cargo test --release --no-default-features --test safety             # about 15 s
+cargo run --release --no-default-features --bin experiments          # about 25 s; writes results/
+cargo test --release --no-default-features --test safety             # about 25 s
 ```
 
 ## Lessons
@@ -31,7 +31,7 @@ cargo test --release --no-default-features --test safety             # about 15 
 | 9 | Light sets the pace | Elections fail when the timeout is shorter than the light round trip |
 | 10 | The leader flies away | Reads that are stale for some observers only |
 | 11 | The Doppler factor | The shorter lease that satisfies every observer |
-| 12 | The twin paradox | A leader that turns back can serve reads that are stale for everyone |
+| 12 | The twin paradox | A leader that turns back can serve reads that are stale for everyone, unless its lease also allows for its own time dilation |
 
 Time runs to the right. In lessons 9 to 12 light travels at 45 degrees. Every lesson can be changed on the right-hand side:
 read method, lease rule, timeouts, message loss, clock error, speed, and crashes or cuts at the current time. The
@@ -51,9 +51,19 @@ connect, never by a global clock.
 
 ## Results and checks
 
-[results/README.md](results/README.md) has the experiments, with charts and CSV files. The tests run 1,500 random fault scenarios for each of
-four configurations and look for broken Raft invariants and wrong reads. They also plant faults (a quorum below a majority, unchecked reads, a lease
-without sticky votes, a lease without the Doppler factor) and fail if those go unnoticed.
+[results/README.md](results/README.md) has the experiments, with charts and CSV files. One of them searches for the longest lease that causes no bad read and compares it
+with the limits proved in the paper.
+
+The tests work in three ways:
+
+- **Random faults.** 1,500 scenarios for each of four configurations, checked for broken Raft invariants and wrong reads. A read counts as wrong if it is older than any write or any
+  other read that had already been answered.
+- **Schedules without slack.** Random schedules hide small excesses: they cannot tell a lease of T from a lease of T/k at low speeds. For lease rules, other tests therefore use a schedule in which a
+  rival asks for votes all the time and writes as soon as it wins.
+- **Planted faults.** Nine kinds of protocol fault, such as a quorum below a majority, forgotten votes or an acknowledgement from an old round, must each be noticed. We also changed the
+  simulator's own code in 24 ways. The tests notice 23 of them; the last does not change what the simulated protocol does.
+
+This work exposed an error in an earlier version of the simulator: the rejection of a message from an old term could be counted as an acknowledgement in the new term. It is fixed.
 
 A simulation can find mistakes, but it cannot show that there are none. For the lease rule, see the
 [Lean proofs](../proofs/README.md).

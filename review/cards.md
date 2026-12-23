@@ -1,10 +1,10 @@
 # Data-extraction cards
 
-One card per included study (61). **Every card was written by an AI agent, Claude Code, not by a human reader.** The first 41 cards date from September 2026 (Claude Opus 5.5); the author approved the screening and eligibility decisions behind them. The 15 cards under "December 2026 update" were written on 2026-12-23 (Claude Opus 5.6); the author has not yet reviewed those inclusions or cards. No card has been checked by a second human reader.
+One card per included study (64). **Every card was written by an AI agent, Claude Code, not by a human reader.** The first 41 cards date from September 2026 (Claude Opus 5.5); the author approved the screening and eligibility decisions behind them. The 23 cards under "December 2026 update" were written on 2026-12-23 (Claude Opus 5.6); the author has not yet reviewed those inclusions or cards. No card has been checked by a second human reader.
 
 Conventions: page numbers are PDF page numbers of the retrieved file (for the Ongaro thesis, printed page = PDF page − 18). Where the retrieved file is a preprint, the card says so; the reference gives the published version where one exists. "Not reported" means the item was looked for and not found in the text; in cards marked as passage readings it applies only to the passages read. Quotations are under 15 words.
 
-**Reading depth.** The column `reading_depth` in `studies.csv` says how much of each text was read. For the September cards it was recorded only where the card itself notes a partial reading (7 studies); for the other 34 it is "not recorded" and must not be taken to mean a full reading. In the December update one paper was read in full (`trencseni2026b`) and 14 were read by targeted passages.
+**Reading depth.** The column `reading_depth` in `studies.csv` says how much of each text was read. For the September cards it was recorded only where the card itself notes a partial reading (7 studies); for the other 34 it is "not recorded" and must not be taken to mean a full reading. In the December update two papers were read in full (`trencseni2026b`, `vanrenesse2011`) and 21 were read by targeted passages.
 
 ### aeini2026
 - **Full reference:** K. Aeini, W. Golab. "Analyzing Linearizability in Relativistic Distributed Systems." ACM, 2026. doi:10.1145/3820355.3820388
@@ -14,8 +14,8 @@ Conventions: page numbers are PDF page numbers of the retrieved file (for the On
 - **Raft mechanisms and timing/clock assumptions as stated:** Operations are modelled as commands in the replicated log; the canonical linearization is the final leader's log order (p. 5). Election timeout discussed only as a cause of elections: "the heartbeat timeout is measured locally by each server, and therefore is immune to the time dilation and length contraction effects" (p. 4). Leases and ReadIndex are not modelled.
 - **Physical parameters:** none quantitative; motivates with Hafele–Keating airborne clocks (p. 1).
 - **Key results:** Theorem 4.1: any history of Raft is R3-linearizable, with the log order as its R3-linearization (p. 5). ABD is R3-linearizable in special cases; quorum key-value stores discussed informally (pp. 2, 8). Jayanti's theorem corresponds to R2 and "neither contradicts nor proves" the Gilbert–Golab conjecture (p. 2). Future work names "a systematic study of relativistic linearizability for algorithms that break the asynchronous assumption by using physical clocks for coordination" (p. 8).
-- **Relevance:** RQ1 and RQ3 (safety of Raft under relativistic causality); RQ4 (explicitly leaves clock-based coordination open, p. 8). Also the only retrieved secondary account of Gilbert and Golab's R1–R3 definitions (gilbert2014 full text not retrieved).
-- **Limitations:** Covers log-based operations only; no read optimisations or leases. The PDF is the arXiv preprint (the published version appeared at an ACM workshop, DOI 10.1145/3820355.3820388).
+- **Relevance:** RQ1 and RQ3 (safety of Raft under relativistic causality); RQ4 (explicitly leaves clock-based coordination open, p. 8). Also a secondary account of Gilbert and Golab's R1–R3 definitions.
+- **Limitations:** Covers log-based operations only; no read optimisations or leases. The PDF is the arXiv preprint (arXiv:2606.30419; the published version appeared at an ACM workshop, DOI 10.1145/3820355.3820388).
 - **Extraction confidence:** high
 
 ### alquraan2018
@@ -50,7 +50,7 @@ Conventions: page numbers are PDF page numbers of the retrieved file (for the On
 - **Raft mechanisms and timing/clock assumptions as stated:** Lease reads; Raft elections left unmodified (p. 4). Clock assumption: "Clocks with bounded uncertainty": each node has intervalNow() returning [earliest, latest] such that "the true time was in this interval for at least a moment"; t1 is more than Δ old if t1.latest + Δ < t2.earliest (p. 3). All nodes share lease duration Δ (p. 3). Correctness is first shown "assuming perfect clocks", then with clock uncertainty (p. 5). If a clock's bounds are wrong, "multiple leaders may think they are leaseholders at once" and linearizability is violated; "Inherited lease reads require correct clock bounds!" (p. 6).
 - **Physical parameters:** clock classes: TrueTime average error 4 ms in 2012; Meta sub-microsecond; AWS servers used in the evaluation have average clock error below 50 µs (p. 3). No distances or velocities.
 - **Key results:** Lease reads cut consistent-read overhead from one network round trip to zero; write throughput rises from about 1,000 to about 10,000 writes/s; a new leader allows 99% of reads immediately instead of blocking all reads (p. 1). Prior Raft lease implementations are reported to have open stale-read bugs (etcd, 2024) and long unavailability after elections (TiDB, 10 s) (p. 1).
-- **Relevance:** RQ2 (the lease is the clock-dependent safety mechanism; its assumption is stated as bounded clock *uncertainty relative to true time*, not as a drift-rate bound); RQ4 (the assumption presupposes a single "true time", a global simultaneity convention).
+- **Relevance:** RQ2 (the lease is the clock-dependent safety mechanism; its main assumption is bounded clock *uncertainty relative to true time*; §5.3, pp. 6–7, notes that local timers with bounded drift suffice for everything except inherited lease reads); RQ4 ("true time" presupposes a global simultaneity convention).
 - **Limitations:** The correctness argument is prose over a TLA+ model; clock bounds are assumed correct, not derived. The PDF is the arXiv preprint (published in PACMMOD, DOI 10.1145/3786663).
 - **Extraction confidence:** high
 
@@ -548,18 +548,6 @@ Conventions: page numbers are PDF page numbers of the retrieved file (for the On
 - **Limitations:** Multi-Paxos, not Raft. The passages read give no formal drift bound.
 - **Extraction confidence:** medium (passages only)
 
-### wang2019
-- **Full reference:** Z. Wang, C. Zhao, S. Mu, H. Chen, J. Li. "On the Parallels between Paxos and Raft, and how to Port Optimizations." ACM PODC, 2019, pp. 445–454. doi:10.1145/3293611.3331595
-- **Communication model:** asynchronous replication model in TLA+; wide-area testbed with 25–292 ms latency between sites (p. 15).
-- **Properties analysed:** safety by refinement; latency and throughput.
-- **Method:** refinement mapping, TLA+ specifications, evaluation on AWS (pp. 3, 15).
-- **Raft mechanisms and timing/clock assumptions as stated:** Ports Paxos Quorum Lease to Raft*, a Raft variant: a replica reads locally while it holds leases from at least f + 1 replicas (p. 13). The TLA+ lease specification assumes "a global timer" (pp. 38, 42). Leases last 2 s and are renewed every 0.5 s (p. 16).
-- **Physical parameters:** inter-site latency only.
-- **Key results:** The lease optimisation can be ported to the Raft variant (pp. 12–13).
-- **Relevance:** RQ2: a Raft-variant lease whose formal model uses a global timer.
-- **Limitations:** Clocks are not discussed: the word "clock" does not occur in the extracted text. Inclusion under IC2 is borderline. Extended arXiv version read.
-- **Extraction confidence:** medium (passages only)
-
 ### hu2026bodega
 - **Full reference:** G. Hu, A. C. Arpaci-Dusseau, R. H. Arpaci-Dusseau. "Bodega: Localized Linearizable Reads at Anywhere Anytime via Roster Leases." USENIX OSDI 26, 2026.
 - **Communication model:** asynchronous messages with loss; crash faults.
@@ -569,7 +557,7 @@ Conventions: page numbers are PDF page numbers of the retrieved file (for the On
 - **Physical parameters:** wide-area clusters.
 - **Key results:** Average client read requests 5.6 to 13.1 times faster than earlier approaches under moderate write interference (abstract, p. 2).
 - **Relevance:** RQ2: rate-only assumption in a recent design. "Never earlier" compares two distant events, so it presupposes a common time.
-- **Limitations:** MultiPaxos-style, not Raft.
+- **Limitations:** MultiPaxos-style, not Raft. A later preprint reports an execution in which one read optimisation of the main algorithm (answering before the leader has committed) lets a later read return an older value, with all leases valid (arXiv:2610.30114, Appendix E.3, PDF p. 35). We have not checked that execution against the Bodega paper.
 - **Extraction confidence:** medium (passages only)
 
 ### sharma2023
@@ -738,4 +726,52 @@ Conventions: page numbers are PDF page numbers of the retrieved file (for the On
 - **Key results:** Fast Raft has about half the latency of Raft at low loss and loses the advantage as loss grows; C-Raft reaches five times the throughput with ten clusters (PDF pp. 10–11).
 - **Relevance:** RQ1: Raft variants under loss and wide-area delay.
 - **Limitations:** The arXiv version was read. No clock assumption is analysed.
+- **Extraction confidence:** medium (passages only)
+
+### vanrenesse2011
+- **Full reference:** R. van Renesse, F. B. Schneider, J. Gehrke. "Nerio: Leader Election and Edict Ordering." arXiv:1109.5111v2, 2011.
+- **Communication model:** asynchronous; messages lost, delayed or reordered; partitions; crash failures. Election needs an eventual, known bound on round trips (pp. 1, 3, 13).
+- **Properties analysed:** safety (at most one leader "at any time"; edicts ordered by real time of creation); leader stability; eventual election (pp. 1–3).
+- **Method:** protocol design with proofs (pp. 5–13).
+- **Raft mechanisms and timing/clock assumptions as stated:** Leader leases granted by a quorum. Two variants. Bounded drift: each clock's rate is within 1 ± ρ of real time; the leader counts (1 − ρ)δ and each granter (1 + ρ)δ (pp. 5–6). Bounded skew: any two clocks differ by at most Δ at any time (p. 9). The authors argue that bounded drift is more likely to be guaranteed than bounded skew (p. 10).
+- **Physical parameters:** hardware clock drift "typically within the range of 10⁻⁷ to 10⁻⁵" at stable temperature (p. 10).
+- **Key results:** The leader's expiry precedes the granters' expiries (Lemma 3.1, p. 8). Quorum timestamps order edicts of successive leaders without synchronised clocks (pp. 11–12).
+- **Relevance:** RQ2: states both the rate assumption and the skew assumption for one protocol. All properties are stated in real time.
+- **Limitations:** No replicated log, reads or implementation. Preprint.
+- **Extraction confidence:** high
+
+### hupfeld2008
+- **Full reference:** F. Hupfeld, B. Kolbeck, J. Stender, M. Högqvist, T. Cortés, J. Martí, J. Malo. "FaTLease: Scalable Fault-Tolerant Lease Negotiation with Paxos." ACM HPDC, 2008. doi:10.1145/1383422.1383424 (author copy)
+- **Communication model:** messages lost, delayed or duplicated; hosts crash, lose volatile state and return (PDF p. 3).
+- **Properties analysed:** safety (all valid leases of a resource have one owner, PDF p. 3); throughput.
+- **Method:** protocol based on repeated Paxos instances; LAN and WAN measurements.
+- **Raft mechanisms and timing/clock assumptions as stated:** A lease holds until an absolute time stamp on the owner's clock. Any two clocks differ by at most a known d_max (PDF p. 3), which an external protocol such as NTP must guarantee; a safety period of d_max separates successive leases (PDF p. 4). Hosts that restart wait for d_max plus the lease time (PDF p. 10).
+- **Physical parameters:** none.
+- **Key results:** Leases can be negotiated without stable storage, because outdated instances time out (PDF pp. 2–3, 10).
+- **Relevance:** RQ2: bounded difference between clocks rather than bounded rate.
+- **Limitations:** Not Raft; leases only.
+- **Extraction confidence:** medium (passages only)
+
+### kolbeck2011
+- **Full reference:** B. Kolbeck, M. Högqvist, J. Stender, F. Hupfeld. "Flease - Lease Coordination Without a Lock Server." IEEE IPDPS, 2011. doi:10.1109/IPDPS.2011.94. **Read as** ZIB-Report 10-02, "Fault-Tolerant and Decentralized Lease Coordination in Distributed Systems", February 2010; the conference version was not available.
+- **Communication model:** messages lost or delayed; crash-stop, then crash-recovery without stable storage (PDF p. 5).
+- **Properties analysed:** exclusiveness of leases, with proofs (PDF pp. 7–10).
+- **Method:** protocol over a round-based register, with prose proofs.
+- **Raft mechanisms and timing/clock assumptions as stated:** Any two clocks differ by at most ε "at the global time t"; the report calls this stricter than a known bound on drift rates (PDF p. 5). A safety period of ε follows each lease (PDF p. 9). Clock readings also serve as ballot numbers (PDF p. 9).
+- **Physical parameters:** none.
+- **Key results:** Lease agreement among the participants without a lock server or persistent state (PDF p. 10).
+- **Relevance:** RQ2: names the difference between the skew assumption and the rate assumption.
+- **Limitations:** Not Raft; the technical report may differ from the published paper.
+- **Extraction confidence:** medium (passages only)
+
+### malkhi2005
+- **Full reference:** D. Malkhi, F. Oprea, L. Zhou. "Ω Meets Paxos: Leader Election and Stability Without Eventual Timely Links." DISC, 2005, LNCS 3724. doi:10.1007/11561927_16 (author copy)
+- **Communication model:** reliable links; eventually one process can exchange messages in time with f others, which may change from message to message (PDF pp. 3, 5–6).
+- **Properties analysed:** liveness: an eventual leader; stability of a leader that can still commit proposals (PDF pp. 3, 6).
+- **Method:** protocols with prose arguments.
+- **Raft mechanisms and timing/clock assumptions as stated:** Leader election for Paxos. Local clocks without drift that need not be synchronised; a global wall clock is used only in the reasoning (PDF p. 5). The authors say that bounded clock drift is easy to add (PDF p. 6).
+- **Physical parameters:** none.
+- **Key results:** A leader can be elected although no link is timely for ever, if one process always reaches some f others in time (PDF p. 3).
+- **Relevance:** RQ1: a weaker timing condition for leader election than timely links; the condition matches what committing needs.
+- **Limitations:** Paxos, not Raft; no measurements.
 - **Extraction confidence:** medium (passages only)

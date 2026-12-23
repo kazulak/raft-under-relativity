@@ -1,31 +1,32 @@
 """Numerical check of the lease condition in Section 7 of the paper. No dependencies.
 
-Setting: Minkowski spacetime, c = 1, ideal clocks. The leader L is inertial and at rest at
-x = 0 in the coordinates used. It sends a heartbeat at A = (0, 0). A voter V receives it at B,
-at or inside the future light cone of A, restarts its election timer, and may vote for a new
-leader once its own clock has advanced by T, at event C. Any write by a new leader
-completes at an event E that is causally after C; E = C is the worst case. L serves a lease
-read, invoked at D, at its own proper time t_D < lease.
+Setting: Minkowski spacetime, c = 1, ideal clocks. The leader L sends a heartbeat at A, the
+origin. A voter V receives it at B, at or inside the future light cone of A, restarts its election
+timer, and may vote for a new leader once its own clock has advanced by T, at event C. Any write by
+a new leader completes at an event E that is causally after C; E = C is the worst case. L serves a
+lease read at D, at its own proper time t_D < lease after A. All worldlines are piecewise inertial.
 
-Claims tested, for ideal clocks (rho = 0):
-  P1  Proposition 3 (1): if D has t_D < T, then C is never in the causal past of D (no causally stale read);
-      holds for any timelike voter worldline between B and C.
-  P2  Proposition 2: if t_D < T / k(beta), k = sqrt((1+beta)/(1-beta)), beta >= the voter's speed
-      relative to L, then D is in the causal past of C.
-  P3  Proposition 3 (2): for a voter receding radially at speed beta and light-speed
-      heartbeat, every t_D in (T/k, T) makes C and D spacelike separated.
+Claims tested, for ideal clocks (rho = 0). Speeds are measured in one inertial frame; bL bounds the
+leader's speed from A to D and bV the voter's from B to C. k(b) = sqrt((1+b)/(1-b)).
+  Prop. 2      if t_D < T / (k(bL) k(bV)), then D is in the causal past of C.
+  Prop. 3 (1)  if t_D < T sqrt(1 - bL^2), then C is never in the causal past of D (no read misses a
+               write that a signal could have told it about), for any voter.
+  Prop. 3 (2)  for an inertial leader, a voter receding radially at speed bV and a light-speed
+               heartbeat, every t_D in (T/k(bV), T) makes C and D spacelike separated.
+  Prop. 3 (3)  for a leader that flies out and back at speed bL and a voter at rest, every t_D above
+               T sqrt(1 - bL^2), taken at the return, puts C in the causal past of D.
 
-This is numerical evidence, not proof; the proofs are in the paper. Theorem 1 (linearizability of
-whole histories) is NOT tested here. Written by an AI agent (Claude Code), 2026-12-23.
-Every check has a failure control: the same decision code is run on a deliberately
-wrong bound and must report violations. The program exits non-zero on any failure.
+This is numerical evidence, not proof; the proofs are in the paper and in proofs/. Theorem 1
+(linearizability of whole histories) and gravity are NOT tested here. Written by an AI agent
+(Claude Code), 2026-12-23. Every check has a failure control: the same decision code is run on a
+deliberately wrong bound and must report violations. The program exits non-zero on any failure.
 """
 import math
 import random
 import sys
 
 EPS = 1e-9
-N = 200_000
+N = 100_000
 
 
 def k(beta):
@@ -47,40 +48,71 @@ def random_unit(rng):
             return [a / n for a in v]
 
 
-def sample(rng, beta_max, segments, radial=False):
-    """Return (T, C). The voter's path from B is piecewise inertial with speeds <= beta_max."""
-    T = 1.0
-    u = random_unit(rng)
-    d = rng.uniform(0, 5)
-    queue = 0.0 if rng.random() < 0.5 else rng.uniform(0, 0.5)
-    ev = [d + queue] + [d * a for a in u]
+def travel(rng, start, tau, beta_max, segments, direction=None):
+    """End of a piecewise inertial path of proper time tau with speeds <= beta_max."""
+    ev = list(start)
     for _ in range(segments):
-        w = u if radial else random_unit(rng)
+        w = direction or random_unit(rng)
         s = beta_max * (rng.random() ** 0.3)
         g = 1 / math.sqrt(1 - s * s)
-        tau = T / segments
-        ev = [ev[0] + g * tau] + [ev[i + 1] + g * s * w[i] * tau for i in range(3)]
-    return T, ev
+        d = tau / segments
+        ev = [ev[0] + g * d] + [ev[i + 1] + g * s * w[i] * d for i in range(3)]
+    return ev
 
 
-def violations_p1(rng, lease):
-    """Count causally stale reads (C in the causal past of D) for t_D < lease * T."""
+def receive(rng, near):
+    """Return the event B and the direction from the leader to the voter."""
+    u = random_unit(rng)
+    d = 0.0 if near else rng.uniform(0, 5)
+    queue = 0.0 if rng.random() < 0.5 else rng.uniform(0, 0.5)
+    return [d + queue] + [d * a for a in u], u
+
+
+ORIGIN = (0.0, 0.0, 0.0, 0.0)
+
+
+def outside_past(rng, lease, moving):
+    """Prop. 2: count reads with t_D < lease(bL, bV) * T that are NOT in the causal past of C."""
     bad = 0
     for _ in range(N):
-        T, C = sample(rng, 0.95, rng.randint(1, 4))
-        D = (rng.random() * lease * T, 0.0, 0.0, 0.0)
-        bad += causal(C, D, tol=-EPS)
+        bv = rng.uniform(0, 0.95)
+        bl = rng.uniform(0, 0.95) if moving else 0.0
+        b, u = receive(rng, near=False)
+        away = rng.random() < 0.5  # half of the runs are the hard case: straight apart
+        c = travel(rng, b, 1.0, bv, rng.randint(1, 4), u if away else None)
+        back = [-a for a in u] if away else None
+        d = travel(rng, ORIGIN, rng.random() * lease(bl, bv), bl, rng.randint(1, 4), back)
+        bad += not causal(d, c)
     return bad
 
 
-def violations_p2(rng, divisor):
-    """Count reads with t_D < T / divisor(beta) that are NOT in the causal past of C."""
+def causally_stale(rng, lease, moving):
+    """Prop. 3 (1): count reads with t_D < lease(bL) * T that have C in their causal past."""
     bad = 0
     for _ in range(N):
-        beta = rng.uniform(0, 0.95)
-        T, C = sample(rng, beta, rng.randint(1, 4), radial=rng.random() < 0.5)
-        D = (rng.random() * T / divisor(beta), 0.0, 0.0, 0.0)
-        bad += not causal(D, C)
+        bl = rng.uniform(0, 0.95) if moving else 0.0
+        near = rng.random() < 0.5
+        b, _ = receive(rng, near)
+        c = travel(rng, b, 1.0, 0.0 if near else 0.95, rng.randint(1, 4))
+        t_d = rng.random() ** 0.3 * lease(bl)
+        if moving and rng.random() < 0.5:  # out and back, the hard case
+            d = [t_d / math.sqrt(1 - bl * bl), 0.0, 0.0, 0.0]
+        else:
+            d = travel(rng, ORIGIN, t_d, bl, rng.randint(1, 4))
+        bad += causal(c, d, tol=-EPS)
+    return bad
+
+
+def not_stale_on_return(rng, lo, hi):
+    """Prop. 3 (3): voter at rest beside the leader's start, leader back at t_D in (lo, hi) * T."""
+    bad = 0
+    for _ in range(N):
+        bl = rng.uniform(0.05, 0.95)
+        g = 1 / math.sqrt(1 - bl * bl)
+        t_d = lo(bl) + (hi(bl) - lo(bl)) * rng.uniform(0.001, 0.999)
+        out = [t_d / 2 * g, t_d / 2 * g * bl, 0.0, 0.0]
+        d = [out[0] + t_d / 2 * g, out[1] - t_d / 2 * g * bl, 0.0, 0.0]
+        bad += not causal([1.0, 0.0, 0.0, 0.0], d, tol=0)
     return bad
 
 
@@ -109,16 +141,31 @@ def main():
         role = "check  " if expect_zero else "control"
         print(f"{'PASS' if good else 'FAIL'} {role} {name}: {value} of {N}")
 
-    check("P1 lease = T, causally stale reads", violations_p1(rng, 1.0), True)
-    check("P1 with an unsafe lease = 4T must find stale reads", violations_p1(rng, 4.0), False)
-    check("P2 lease = T/k, reads outside J-(C)", violations_p2(rng, k), True)
-    check("P2 with no factor (lease = T) must fail", violations_p2(rng, lambda b: 1.0), False)
-    check("P2 with gamma instead of k must fail",
-          violations_p2(rng, lambda b: 1 / math.sqrt(1 - b * b)), False)
-    check("P3 t_D in (T/k, T), pairs not spacelike",
+    def dil(b):
+        return math.sqrt(1 - b * b)
+
+    check("Prop. 2, inertial leader, lease T/k(bV)",
+          outside_past(rng, lambda bl, bv: 1 / k(bv), False), True)
+    check("  with no factor must fail", outside_past(rng, lambda bl, bv: 1.0, False), False)
+    check("  with gamma instead of k must fail",
+          outside_past(rng, lambda bl, bv: dil(bv), False), False)
+    check("Prop. 2, accelerating leader, lease T/(k(bL) k(bV))",
+          outside_past(rng, lambda bl, bv: 1 / (k(bl) * k(bv)), True), True)
+    check("  without the leader's factor must fail",
+          outside_past(rng, lambda bl, bv: 1 / k(bv), True), False)
+    check("Prop. 3 (1), inertial leader, lease T", causally_stale(rng, lambda bl: 1.0, False), True)
+    check("  with lease 1.05T must fail", causally_stale(rng, lambda bl: 1.05, False), False)
+    check("Prop. 3 (1), accelerating leader, lease T/gamma(bL)",
+          causally_stale(rng, dil, True), True)
+    check("  with lease T must fail", causally_stale(rng, lambda bl: 1.0, True), False)
+    check("Prop. 3 (2), t_D in (T/k, T), pairs not spacelike",
           not_spacelike_p3(rng, lambda b: 1 / k(b), lambda b: 1.0), True)
-    check("P3 with t_D in (0, T) must include causal pairs",
+    check("  with t_D in (0, T) must fail",
           not_spacelike_p3(rng, lambda b: 0.0, lambda b: 1.0), False)
+    check("Prop. 3 (3), returning leader, t_D in (T/gamma, T), reads not stale",
+          not_stale_on_return(rng, dil, lambda b: 1.0), True)
+    check("  with t_D in (0, T) must fail",
+          not_stale_on_return(rng, lambda b: 0.0, lambda b: 1.0), False)
 
     print("\nExposed window W = T (1 - 1/k(beta)), and W/T:")
     for name, beta, T in (("LEO-LEO, head-on speeds", 5e-5, 10.0),

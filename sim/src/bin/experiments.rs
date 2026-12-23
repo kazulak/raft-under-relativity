@@ -208,23 +208,81 @@ fn main() {
         "Share of runs with at least one such read. Perfect clocks; the leader flies past at constant speed and loses contact.",
         "Speed of the leader (fraction of light speed)", &s);
     md.push_str("\n## 4. Speed: the leader flies past and does not return\n\n![Speed](speed.svg)\n\n\
-        This illustrates Proposition 3 of the paper. With the classical lease T, no read is stale for all observers, but some are stale for \
-        some observers. Dividing the lease by the Doppler factor k removes both. \
-        The zeros at low speed have the same cause as in section 3; the proof shows that the classical lease can fail at every speed.\n\n\
-        The leader keeps one velocity throughout, so these runs meet the assumptions of Propositions 2 and 3 exactly.\n");
+        A read counts if it missed a write that had been acknowledged, or a write that another read had already returned. \
+        With the classical lease T, no read is stale for all observers, but some are stale for \
+        some observers. Dividing the lease by the Doppler factor k removes both, as Proposition 2 of the paper says. \
+        The zeros at low speed have the same cause as in section 3; section 6 shows that the classical lease can fail there too.\n\n\
+        The leader keeps one velocity throughout and the clocks are ideal.\n");
 
     // 5. Speed, accelerating leader.
     let s = [
         sweep("Lease T: stale for all", &betas, |b| runs_with(Verdict::Stale, |i| returning(b, LeaseRule::Plain, i))),
-        sweep("Lease T/k: stale for all", &betas, |b| runs_with(Verdict::Stale, |i| returning(b, LeaseRule::DriftAndDoppler, i))),
+        sweep("Lease T/gamma: stale for all", &betas, |b| runs_with(Verdict::Stale, |i| returning(b, LeaseRule::DriftAndDilation, i))),
+        sweep("Lease T/k: either", &betas, |b| {
+            let v = over_seeds(|i| {
+                let r = simulate(&returning(b, LeaseRule::DriftAndDoppler, i));
+                r.count(Physics::Special, Verdict::Stale) + r.count(Physics::Special, Verdict::FrameDependent) > 0
+            });
+            share(v.iter().filter(|&&x| x).count(), v.len())
+        }),
     ];
     csv("results/twin.csv", "beta", &s);
     svg("results/twin.svg", "A leader that returns can serve reads that are stale for everyone",
         "Share of runs with a stale read. Perfect clocks; the leader flies out and back (twin paradox).",
         "Speed of the leader (fraction of light speed)", &s);
     md.push_str("\n## 5. Speed: the leader turns back\n\n![Twin](twin.svg)\n\n\
-        Proposition 3 needs a leader that does not accelerate. Here it does. Proposition 2 does not cover this case \
-        either, so the T/k line is an observation, not a guarantee.\n");
+        A leader that turns back collects less time on its own clock than the voters, so the classical lease is too long for everyone. \
+        Dividing by the time-dilation factor gamma is enough to remove reads that are stale for all observers (Proposition 3), and dividing by k \
+        also satisfies observers who move (Proposition 2).\n");
+
+    // 6. The longest safe lease, measured on a schedule without slack.
+    let longest = |beta: f64, path: Path, bad: &[Verdict]| {
+        let safe = |x: f64| (0..12).all(|i| {
+            let mut s = tight(Physics::Special, 0.0, beta, path, LeaseRule::Plain, i);
+            s.config.bug = Some(Bug::LongLease(x));
+            let r = simulate(&s);
+            bad.iter().all(|&v| r.count(Physics::Special, v) == 0)
+        });
+        let (mut lo, mut hi) = (0.1, 1.2);
+        assert!(safe(lo) && !safe(hi));
+        for _ in 0..10 {
+            let mid = 0.5 * (lo + hi);
+            if safe(mid) { lo = mid } else { hi = mid }
+        }
+        lo
+    };
+    let measured = |path, bad: &'static [Verdict]| -> Vec<f64> {
+        std::thread::scope(|t| {
+            let hs: Vec<_> = betas.iter().map(|&b| t.spawn(move || longest(b, path, bad))).collect();
+            hs.into_iter().map(|h| h.join().unwrap()).collect()
+        })
+    };
+    let k = measured(Path::Inertial, &[Verdict::FrameDependent, Verdict::Stale]);
+    let g = measured(Path::Returns, &[Verdict::Stale]);
+    let exact = |p: f64| Share { p, lo: p, hi: p };
+    let line = |name, v: Vec<f64>| Series { name, points: betas.iter().zip(v).map(|(&b, p)| (b, exact(p))).collect() };
+    let s = [
+        line("No disputed read: measured", k.clone()),
+        line("1/k", betas.iter().map(|&b| 1.0 / doppler(b)).collect()),
+        line("No read stale for all: measured", g.clone()),
+        line("1/gamma", betas.iter().map(|&b| 1.0 / gamma(b)).collect()),
+    ];
+    let mut out = String::from("beta,measured_no_disputed_read,one_over_k,measured_no_read_stale_for_all,one_over_gamma\n");
+    md.push_str("\n## 6. The longest safe lease\n\n![Limit](limit.svg)\n\n\
+        Sections 3 to 5 use random schedules, which hide small excesses. Here the schedule leaves almost no slack: another server asks for the voter's vote \
+        every 0.5 ms and commits a write as soon as it wins. The table gives the longest lease, as a share of T, without a bad read in 12 runs, \
+        found by bisection. The formulas are the limits proved in the paper. The measured values lie slightly above them because reads, writes and vote requests \
+        come in steps of 0.5 to 1 ms and heartbeats in steps of 2 ms, against T = 150 ms.\n\n\
+        | Leader's speed | No disputed read, leader flies past | 1/k | No read stale for all, leader returns | 1/gamma |\n|---:|---:|---:|---:|---:|\n");
+    for (i, &b) in betas.iter().enumerate() {
+        let (x, y) = (1.0 / doppler(b), 1.0 / gamma(b));
+        writeln!(out, "{b:.1},{:.4},{x:.4},{:.4},{y:.4}", k[i], g[i]).unwrap();
+        writeln!(md, "| {b:.1} | {:.3} | {x:.3} | {:.3} | {y:.3} |", k[i], g[i]).unwrap();
+    }
+    fs::write("results/limit.csv", out).unwrap();
+    svg("results/limit.svg", "The proved limits are where the simulator starts to fail",
+        "Longest lease without a bad read, as a share of T. Perfect clocks; a schedule that leaves almost no slack.",
+        "Speed of the leader (fraction of light speed)", &s);
 
     fs::write("results/README.md", md).unwrap();
     println!("wrote results/ in {:.1} s", started.elapsed().as_secs_f64());
