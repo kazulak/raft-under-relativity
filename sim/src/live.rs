@@ -5,7 +5,7 @@
 //! rest in space, or someone who rides along with a server.
 
 use super::*;
-use raft_spacetime::lessons::{MAX_SCENE, SAFE_SPEED, on_ring, pair_speed};
+use raft_spacetime::lessons::{MAX_SCENE, SAFE_SPEED, RING, on_ring, pair_speed};
 use raft_spacetime::physics::{boost_along, speed};
 use std::f32::consts::{FRAC_PI_2, TAU};
 
@@ -220,6 +220,24 @@ impl Viewer {
 
     pub fn is_scene(&self) -> bool { self.lessons[self.current].chapter == "Playground" }
 
+    pub fn scene_count(&self) -> usize { self.lessons.iter().filter(|l| l.chapter == "Playground").count() }
+
+    /// Another number of computers. The size of the majority changes with it, so the scene starts again.
+    /// (Raft can add a server to a running cluster, but that needs a protocol step that is not simulated.)
+    pub fn set_count(&mut self, n: usize) {
+        self.count = n.clamp(*COMPUTERS.start(), *COMPUTERS.end());
+        let scenes = self.scene_count();
+        self.lessons.splice(..scenes, scenes_with(self.count));
+        if !self.is_scene() { return; }
+        let old = self.s.config.clone();
+        self.open(self.current);
+        // Keep what was chosen in the panel.
+        let c = &mut self.s.config;
+        (c.read_mode, c.lease_rule, c.loss) = (old.read_mode, old.lease_rule, old.loss);
+        self.set_pair_speed();
+        self.rerun();
+    }
+
     /// Scenes go on for as long as someone watches.
     pub fn extend(&mut self) {
         if self.is_scene() && self.now > self.s.duration - 600.0 && self.s.duration < MAX_SCENE {
@@ -238,7 +256,7 @@ impl Viewer {
         // Camera: keep everyone in the picture, and move smoothly while the film runs.
         let all = spots.iter().fold(Rect::NOTHING, |r, e| r.union(Rect::from_pos(pos2(e.x as f32, e.y as f32))));
         let room = (rect.size() - vec2(230.0, 235.0)).max(vec2(80.0, 80.0));
-        let goal = (all.center().to_vec2(), (room.x / all.width().max(0.1)).min(room.y / all.height().max(0.1)).min(17.0));
+        let goal = (all.center().to_vec2(), (room.x / all.width().max(0.1)).min(room.y / all.height().max(0.1)).min(17.0 * (n as f32 / 5.0).max(1.0)));
         let dt = ui.input(|i| i.stable_dt).min(0.1);
         let k = 1.0 - (-6.0 * dt).exp();
         let cam = match self.live.cam {
@@ -248,7 +266,9 @@ impl Viewer {
         if (cam.0 - goal.0).length() * goal.1 > 0.3 || (cam.1 / goal.1 - 1.0).abs() > 0.002 { ui.ctx().request_repaint(); }
         self.live.cam = Some(cam);
         let st = Stage { rect: rect.translate(vec2(0.0, -6.0)), mid: cam.0, scale: cam.1 };
-        let size = (2.55 * cam.1).clamp(11.0, 44.0);
+        // More computers on the ring leave less room for each.
+        let gap = 2.0 * RING as f32 * (std::f32::consts::PI / n as f32).sin();
+        let size = ((0.18 * gap).min(2.55) * cam.1).clamp(11.0, 44.0);
         let big = size > 22.0;
         self.live.rect = Some(rect);
 
@@ -331,7 +351,7 @@ impl Viewer {
         }
 
         // What happened in the last moments, long enough to read at any playing speed.
-        let recent = (1.4 * self.speed).clamp(8.0, 400.0);
+        let recent = (1.4 * self.speed()).clamp(8.0, 400.0);
         let mut speech = vec![];
         for i in 0..n {
             let snap = self.run.snapshot(i, at[i]);
@@ -429,8 +449,8 @@ impl Viewer {
             });
             if let Some((age, words)) = said.chain(voted).min_by(|a, b| a.0.total_cmp(&b.0)) {
                 let f = (age / recent) as f32;
-                // From far away there is room only for the loud ones.
-                if big || !words.contains("vote") && words != "No" || words == "Vote for me!" { speech.push((c - vec2(0.0, ring + 2.0), words, ((1.0 - f) * 3.0).min(1.0))); }
+                // From far away, or among many, there is room only for the loud ones.
+                if big && n <= 6 || !words.contains("vote") && words != "No" || words == "Vote for me!" { speech.push((c - vec2(0.0, ring + 2.0), words, ((1.0 - f) * 3.0).min(1.0))); }
             }
             if mouse.is_some_and(|h| h.distance(c) < size * 1.2) && self.live.grab.is_none() {
                 tip = Some(format!("{}: {}, term {}, {} log entries, {} of them known to be committed.{}", self.s.nodes[i].name, name.to_lowercase(), snap.term, snap.log.len(), snap.commit,
@@ -537,6 +557,15 @@ impl Viewer {
         ui.label(RichText::new("Grab a computer and throw it. The longer the arrow, the faster it flies.").size(14.0).color(AMBER));
 
         head(ui, "Computers");
+        ui.horizontal(|ui| {
+            let mut n = self.count;
+            if ui.add_enabled(n > *COMPUTERS.start(), Button::new("Remove one")).clicked() { n -= 1; }
+            ui.label(RichText::new(n.to_string()).size(16.0).strong().color(INK));
+            if ui.add_enabled(n < *COMPUTERS.end(), Button::new("Add one")).clicked() { n += 1; }
+            if n != self.count { self.set_count(n); }
+        });
+        let most = self.count / 2 + 1;
+        ui.label(small(&format!("{most} of {} must agree, so {} can fail. A new number starts the scene again.", self.count, self.count - most)));
         let (eye, t) = (self.eye(), self.act_time());
         for i in 0..self.s.nodes.len() {
             let here = self.moment(&eye, i);
@@ -589,7 +618,7 @@ impl Viewer {
         ui.add_space(12.0);
         if ui.button("Start over").clicked() { self.open(self.current); self.playing = true; }
         ui.add_space(8.0);
-        ui.label(small("Slowed down a lot: 1 second here is a few hundredths of a second there. Computers are drawn far too big, but distances, speeds and clocks are to scale."));
+        ui.label(small(&format!("Slowed down a lot: 1 second here is {} ms there. Computers are drawn far too big, but distances, speeds and clocks are to scale.", (self.speed() * 10.0).round() / 10.0)));
     }
 }
 
@@ -609,9 +638,9 @@ mod tests {
     use eframe::egui;
 
     /// Runs one frame without a window.
-    fn frame(ctx: &Context, v: &mut Viewer, events: Vec<egui::Event>) {
+    fn frame(ctx: &Context, v: &mut Viewer, events: Vec<egui::Event>) -> FullOutput {
         let input = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1440.0, 900.0))), events, ..Default::default() };
-        let _ = ctx.run_ui(input, |ui| v.page(ui));
+        ctx.run_ui(input, |ui| v.page(ui))
     }
 
     fn drag(ctx: &Context, v: &mut Viewer, from: Pos2, to: Pos2) {
@@ -620,6 +649,16 @@ mod tests {
         frame(ctx, v, vec![button(from, true)]);
         for k in 1..=4 { frame(ctx, v, vec![egui::Event::PointerMoved(from.lerp(to, k as f32 / 4.0))]); }
         frame(ctx, v, vec![button(to, false)]);
+    }
+
+    /// Clicks the button with these words.
+    fn click(ctx: &Context, v: &mut Viewer, words: &str) {
+        let out = frame(ctx, v, vec![]);
+        let at = out.shapes.iter().find_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.text() == words => Some(t.visual_bounding_rect().center()),
+            _ => None,
+        }).unwrap_or_else(|| panic!("no button {words}"));
+        drag(ctx, v, at, at);
     }
 
     /// Everything that has happened up to time `t`.
@@ -671,6 +710,56 @@ mod tests {
     }
 
     #[test]
+    fn computers_come_and_go() {
+        let ctx = Context::default();
+        let mut v = Viewer::new(0);
+        (v.now, v.playing) = (700.0, false);
+        click(&ctx, &mut v, "Trust the clock (a lease)");
+        for n in [6, 7, 8, 9, 9] {
+            click(&ctx, &mut v, "Add one");
+            assert_eq!((v.count, v.s.nodes.len(), v.run.snaps.len()), (n, n, n));
+        }
+        assert!(v.now < 100.0 && v.s.config.read_mode == ReadMode::Lease, "starts again and keeps the choice");
+        // Every scene draws with every size, also for someone who rides along.
+        for n in (3..=9).rev() {
+            for page in 0..v.scene_count() {
+                v.open(page);
+                for k in 0..24 {
+                    (v.live.ride, v.now, v.playing) = ([None, Some(0), Some(n - 1)][k % 3], 80.0 * k as f64, false);
+                    frame(&ctx, &mut v, vec![]);
+                }
+            }
+            v.open(0);
+            click(&ctx, &mut v, "Remove one");
+            assert_eq!(v.s.nodes.len(), (n - 1).max(3));
+        }
+        // The lessons keep their own number.
+        v.open(v.scene_count());
+        assert_eq!(v.s.nodes.len(), 5);
+    }
+
+    #[test]
+    fn slower_and_faster() {
+        let ctx = Context::default();
+        let mut v = Viewer::new(0);
+        // One frame lasts 1/60 s here.
+        let step = |v: &mut Viewer| { (v.now, v.playing) = (100.0, true); frame(&ctx, v, vec![]); v.now - 100.0 };
+        let usual = step(&mut v);
+        assert!((usual - 40.0 / 60.0).abs() < 1e-3, "{usual}");
+        for _ in 0..2 { click(&ctx, &mut v, "Slower"); }
+        let slow = step(&mut v);
+        assert!((slow / usual - 0.25).abs() < 1e-6, "{slow} {usual} {}", v.pace);
+        for _ in 0..9 { click(&ctx, &mut v, "Faster"); }
+        assert!((step(&mut v) / usual - 8.0).abs() < 1e-6);
+        v.open(3);
+        assert_eq!(v.pace, 8.0, "another scene keeps the speed");
+        click(&ctx, &mut v, "8x speed");
+        let key = egui::Event::Key { key: Key::ArrowDown, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE };
+        frame(&ctx, &mut v, vec![key]);
+        assert_eq!(v.pace, 0.5);
+    }
+
+    #[test]
     fn home_is_where_it_started() {
         let mut v = Viewer::new(0);
         v.now = 500.0;
@@ -685,13 +774,17 @@ mod tests {
     /// The longest scene must stay quick enough to extend while it plays.
     #[test]
     fn long_scenes_are_quick() {
-        for i in 0..scenes().len() {
-            let mut s = scenes()[i].scenario.clone();
-            s.duration = MAX_SCENE;
-            let t = std::time::Instant::now();
-            let run = simulate(&s);
-            let v = verdicts(&s, &run);
-            println!("scene {}: {} ms, {} messages, {} operations", i + 1, t.elapsed().as_millis(), run.messages.len(), v.len());
+        for n in [5, *COMPUTERS.end()] {
+            for (i, l) in scenes_with(n).into_iter().enumerate() {
+                let mut s = l.scenario;
+                s.duration = MAX_SCENE;
+                let t = std::time::Instant::now();
+                let run = simulate(&s);
+                let v = verdicts(&s, &run);
+                let ms = t.elapsed().as_millis();
+                println!("{n} computers, scene {}: {ms} ms, {} messages, {} operations", i + 1, run.messages.len(), v.len());
+                assert!(cfg!(debug_assertions) || ms < 4000, "too slow to extend while it plays");
+            }
         }
     }
 }

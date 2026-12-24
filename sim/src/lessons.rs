@@ -194,12 +194,12 @@ pub fn on_ring(i: usize, n: usize) -> (f64, f64) {
     (RING * a.cos(), RING * a.sin())
 }
 
-/// Five servers on a ring in space. Everything obeys special relativity, even when nobody moves.
-pub fn ring(seed: u64) -> Scenario {
-    let mut s = newtonian(5, 2000.0);
+/// `n` servers on a ring in space. Everything obeys special relativity, even when nobody moves.
+pub fn ring(n: usize, seed: u64) -> Scenario {
+    let mut s = newtonian(n, 2000.0);
     s.seed = seed;
-    for (i, n) in s.nodes.iter_mut().enumerate() {
-        (n.world.x0, n.world.y0) = on_ring(i, 5);
+    for (i, node) in s.nodes.iter_mut().enumerate() {
+        (node.world.x0, node.world.y0) = on_ring(i, n);
     }
     s.config.physics = Physics::Special;
     s.config.delay = (0.2, 1.0);
@@ -218,35 +218,46 @@ pub fn pair_speed(nodes: &[NodeSpec], at_least: f64) -> f64 {
     (a + b) / (1.0 + a * b)
 }
 
-/// The scenes of the playground.
-pub fn scenes() -> Vec<Lesson> {
+/// How many computers the playground can have.
+pub const COMPUTERS: std::ops::RangeInclusive<usize> = 3..=9;
+
+/// The scenes of the playground, with five computers.
+pub fn scenes() -> Vec<Lesson> { scenes_with(5) }
+
+/// The scenes of the playground, with `count` computers.
+pub fn scenes_with(count: usize) -> Vec<Lesson> {
     let scene = |title, idea, watch, scenario, start| Lesson { chapter: "Playground", title, idea, watch, scenario, start };
 
-    let mut crash = ring(7);
+    let mut crash = ring(count, 7);
     crash.faults = vec![(400.0, Fault::Crash(0)), (1000.0, Fault::Restart(0))];
 
     // The leader leaves and its radio fails, so nobody can tell it that it was replaced.
-    let mut away = ring(5);
+    // The seed is chosen for each size so that the election falls early enough to show the effect.
+    // With most seeds, the new leader comes too late for an old answer in the twin scene.
+    let seed = match count { 3 => 6, 4 => 26, 5 => 5, 6 => 3, 7 => 173, 8 => 21, _ => 22 };
+    let mut away = ring(count, seed);
     away.config.read_mode = ReadMode::Lease;
     away.config.read_every = 6.0;
-    away.config.write_every = 25.0;
+    // With four computers, all three that stay behind must agree, so there is less time left.
+    away.config.write_every = if count == 4 { 12.0 } else { 25.0 };
     away.config.heartbeat = 20.0;
     away.nodes[0].world.legs = vec![(DEPART_AT, [0.0, -0.8])];
     away.faults = vec![(DEPART_AT, Fault::Isolate(0))];
 
     let mut twin = away.clone();
-    // Home again after 110 ms on its own clock, before the lease of 150 ms ends.
-    let half = 0.5 * 110.0 * gamma(0.9);
+    // Home again after this time on its own clock, before the lease of 150 ms ends.
+    let trip = if count == 4 { 118.0 } else { 110.0 };
+    let half = 0.5 * trip * gamma(0.9);
     let back = DEPART_AT + 2.0 * half;
     twin.nodes[0].world.legs = vec![(DEPART_AT, [0.0, -0.9]), (DEPART_AT + half, [0.0, 0.9]), (back, [0.0; 2])];
     twin.faults.push((back + 60.0, Fault::Rejoin(0)));
 
     // Each server flies along a polygon with 24 sides, which is close to a circle.
-    let mut orbit = ring(7);
+    let mut orbit = ring(count, 7);
     let (sides, v) = (24, 0.3);
     let side = 2.0 * RING * (std::f64::consts::PI / sides as f64).sin();
     for (i, n) in orbit.nodes.iter_mut().enumerate() {
-        let a = std::f64::consts::TAU * (i as f64 / 5.0 - 0.25);
+        let a = std::f64::consts::TAU * (i as f64 / count as f64 - 0.25);
         let turn = std::f64::consts::TAU / sides as f64;
         n.world.round = sides as f64 * side / v;
         n.world.legs = (0..sides)
@@ -257,25 +268,25 @@ pub fn scenes() -> Vec<Lesson> {
             .collect();
     }
 
-    let mut scatter = ring(7);
+    let mut scatter = ring(count, 7);
     scatter.config.check_quorum = true;
     for (i, n) in scatter.nodes.iter_mut().enumerate() {
-        let (x, y) = on_ring(i, 5);
+        let (x, y) = on_ring(i, count);
         n.world.legs = vec![(DEPART_AT, [0.7 * x / RING, 0.7 * y / RING])];
     }
 
     vec![
-        scene("Just Raft", "Five computers in space. One leads, the others copy its log.",
-              "Watch the ring around each computer run down and refill. Then grab a computer and throw it!", ring(7), 0.0),
+        scene("Just Raft", "Computers in space. One leads, the others copy its log.",
+              "Watch the ring around each computer run down and refill. Then grab a computer and throw it!", ring(count, 7), 0.0),
         scene("The leader crashes", "S1 breaks at 400 ms. The others notice only because its heartbeats stop.",
               "The first ring to run out calls an election. S1 comes back later and catches up.", crash, 330.0),
         scene("The leader flies away", "S1 leaves at 80% of light speed and its radio breaks. It still trusts its lease, so it keeps answering reads.",
               "Yellow answers: some observers call them fresh and others call them old. Choose the shorter lease to get rid of them.", away, 250.0),
         scene("There and back again", "The twin paradox. S1 flies out and back at 90% of light speed, so less time passes on its clock.",
               "It returns with a lease that looks valid, but a new leader has already written. Red answers are old for everyone.", twin, 250.0),
-        scene("Satellites", "All five circle at 30% of light speed and Raft keeps working.",
+        scene("Satellites", "Everyone circles at 30% of light speed and Raft keeps working.",
               "Messages are aimed at where the receiver will be. Compare the clocks with the time below.", orbit, 0.0),
-        scene("Everybody scatters", "All five fly apart at 70% of light speed.",
+        scene("Everybody scatters", "Everyone flies apart at 70% of light speed.",
               "Every message needs longer than the one before. S1 notices that it lost its majority and steps down. After that, no candidate gets its votes in time.", scatter, 250.0),
     ]
 }

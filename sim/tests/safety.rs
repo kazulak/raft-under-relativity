@@ -362,7 +362,12 @@ fn space_has_two_dimensions() {
 /// The playground must show what its captions say.
 #[test]
 fn every_scene_shows_what_it_says() {
-    let list = scenes();
+    for n in COMPUTERS { scenes_show_what_they_say(n); }
+}
+
+fn scenes_show_what_they_say(count_of: usize) {
+    let list = scenes_with(count_of);
+    assert!(list.iter().all(|l| l.scenario.nodes.len() == count_of));
     let runs: Vec<Run> = list.iter().map(|l| simulate(&l.scenario)).collect();
     let count = |i: usize, v: Verdict| runs[i].count(Physics::Special, v);
     for (i, r) in runs.iter().enumerate() { assert!(r.violations.is_empty(), "scene {}: {:?}", i + 1, r.violations); }
@@ -403,6 +408,6 @@ fn every_scene_shows_what_it_says() {
     let mut s = list[5].scenario.clone();
     s.duration = 6000.0;
     let r = simulate(&s);
-    let leads = |t: f64| (0..5).any(|i| r.snapshot(i, t).role == Role::Leader);
+    let leads = |t: f64| (0..count_of).any(|i| r.snapshot(i, t).role == Role::Leader);
     assert!(leads(290.0) && r.leaders.len() == 1 && (1000..6000).step_by(10).all(|t| !leads(t as f64)));
 }
