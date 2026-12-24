@@ -1,10 +1,23 @@
-//! Flat spacetime in one space dimension, with c = 1. Coordinates belong to one inertial "lab" frame.
+//! Flat spacetime with two space dimensions, with c = 1. The lessons and experiments use only `x`. Coordinates belong to one inertial "lab" frame.
 
 /// A point in spacetime.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Event {
     pub t: f64,
     pub x: f64,
+    pub y: f64,
+}
+
+impl Event {
+    /// An event on the x axis.
+    pub fn new(t: f64, x: f64) -> Self {
+        Self { t, x, y: 0.0 }
+    }
+
+    /// Distance in space, in this frame.
+    pub fn distance(self, o: Event) -> f64 {
+        (self.x - o.x).hypot(self.y - o.y)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,15 +35,31 @@ impl Physics {
     pub fn precedes(self, p: Event, q: Event) -> bool {
         match self {
             Physics::Newtonian => q.t >= p.t - EPS,
-            Physics::Special => q.t - p.t >= (q.x - p.x).abs() - EPS,
+            Physics::Special => q.t - p.t >= p.distance(q) - EPS,
         }
     }
 }
 
-/// Coordinates of `e` for an observer moving at velocity `beta`.
+/// Coordinates of `e` for an observer moving at velocity `beta` along x.
 pub fn boost(e: Event, beta: f64) -> Event {
     let g = gamma(beta);
-    Event { t: g * (e.t - beta * e.x), x: g * (e.x - beta * e.t) }
+    Event { t: g * (e.t - beta * e.x), x: g * (e.x - beta * e.t), y: e.y }
+}
+
+/// The same for an observer moving in any direction.
+pub fn boost_along(e: Event, u: [f64; 2]) -> Event {
+    let b2 = u[0] * u[0] + u[1] * u[1];
+    if b2 == 0.0 {
+        return e;
+    }
+    let g = gamma(b2.sqrt());
+    let along = u[0] * e.x + u[1] * e.y;
+    let k = (g - 1.0) * along / b2 - g * e.t;
+    Event { t: g * (e.t - along), x: e.x + k * u[0], y: e.y + k * u[1] }
+}
+
+pub fn speed(v: [f64; 2]) -> f64 {
+    v[0].hypot(v[1])
 }
 
 pub fn gamma(beta: f64) -> f64 {
@@ -42,22 +71,35 @@ pub fn doppler(beta: f64) -> f64 {
     ((1.0 + beta) / (1.0 - beta)).sqrt()
 }
 
-/// A piecewise inertial path: position `x0` at t = 0, then a list of (start time, velocity).
+/// A piecewise inertial path: position (`x0`, `y0`) at t = 0, then a list of (start time, velocity).
 #[derive(Clone, Debug)]
 pub struct Worldline {
     pub x0: f64,
-    pub legs: Vec<(f64, f64)>,
+    pub y0: f64,
+    pub legs: Vec<(f64, [f64; 2])>,
+    /// For a closed path that is flown again and again: the time for one round. Otherwise 0.
+    pub round: f64,
 }
 
 impl Worldline {
     pub fn at_rest(x0: f64) -> Self {
-        Self { x0, legs: vec![] }
+        Self::along_x(x0, &[])
     }
 
-    /// Calls `f(duration, velocity)` for each leg up to time `t`.
-    fn walk(&self, t: f64, mut f: impl FnMut(f64, f64)) {
+    /// A path on the x axis.
+    pub fn along_x(x0: f64, legs: &[(f64, f64)]) -> Self {
+        Self { x0, y0: 0.0, legs: legs.iter().map(|&(t, v)| (t, [v, 0.0])).collect(), round: 0.0 }
+    }
+
+    /// Time since the current round began.
+    pub fn phase(&self, t: f64) -> f64 {
+        if self.round > 0.0 && t > 0.0 { t % self.round } else { t }
+    }
+
+    /// Calls `f(duration, velocity)` for each leg up to time `t` of one round.
+    fn walk(&self, t: f64, mut f: impl FnMut(f64, [f64; 2])) {
         let mut from = 0.0;
-        let mut v = 0.0;
+        let mut v = [0.0; 2];
         for &(start, next) in &self.legs {
             if start >= t {
                 break;
@@ -69,29 +111,51 @@ impl Worldline {
         f(t - from, v);
     }
 
-    pub fn x(&self, t: f64) -> f64 {
-        let mut x = self.x0;
-        self.walk(t, |d, v| x += v * d);
-        x
+    pub fn at(&self, t: f64) -> Event {
+        let mut e = Event { t, x: self.x0, y: self.y0 };
+        self.walk(self.phase(t), |d, v| {
+            e.x += v[0] * d;
+            e.y += v[1] * d;
+        });
+        e
     }
 
-    pub fn at(&self, t: f64) -> Event {
-        Event { t, x: self.x(t) }
+    /// Velocity just after time `t`.
+    pub fn velocity(&self, t: f64) -> [f64; 2] {
+        let t = self.phase(t);
+        self.legs.iter().take_while(|l| l.0 <= t).last().map_or([0.0; 2], |l| l.1)
+    }
+
+    /// Forgets every plan from time `t` on and flies at velocity `v` instead.
+    pub fn turn(&mut self, t: f64, v: [f64; 2]) {
+        if self.round > 0.0 {
+            let (one, round) = (std::mem::take(&mut self.legs), self.round);
+            let rounds = (t / round) as usize + 1;
+            self.legs = (0..rounds).flat_map(|k| one.iter().map(move |l| (l.0 + k as f64 * round, l.1))).collect();
+            self.round = 0.0;
+        }
+        self.legs.retain(|l| l.0 < t);
+        self.legs.push((t, v));
     }
 
     pub fn proper_time(&self, t: f64) -> f64 {
         let mut tau = 0.0;
-        self.walk(t, |d, v| tau += d / gamma(v));
+        let rest = self.phase(t);
+        if rest < t {
+            self.walk(self.round, |d, v| tau += d / gamma(speed(v)));
+            tau *= ((t - rest) / self.round).round();
+        }
+        self.walk(rest, |d, v| tau += d / gamma(speed(v)));
         tau
     }
 
     pub fn max_speed(&self) -> f64 {
-        self.legs.iter().fold(0.0, |m, l| l.1.abs().max(m))
+        self.legs.iter().fold(0.0, |m, l| speed(l.1).max(m))
     }
 
     /// Time at which light emitted at `e` meets this path.
     pub fn light_arrival(&self, e: Event) -> f64 {
-        let behind = |t: f64| t - e.t < (self.x(t) - e.x).abs();
+        let behind = |t: f64| t - e.t < self.at(t).distance(e);
         if !behind(e.t) {
             return e.t;
         }

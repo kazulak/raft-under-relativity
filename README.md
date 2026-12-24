@@ -46,7 +46,8 @@ that also mention time, and there "before" has to mean "a signal could get from 
 
 ## Watch it happen
 
-[`sim/`](sim/README.md) is a small Raft simulator with a viewer. Twelve lessons start with a healthy cluster and change one assumption at a time, up to a leader that flies away.
+[`sim/`](sim/README.md) is a small Raft simulator with a viewer. In its playground you see the computers and their messages, and you can grab a computer and throw it at up to 95% of light speed.
+Twelve lessons then change one assumption at a time.
 You need [Rust](https://rustup.rs).
 
 ```
@@ -54,7 +55,7 @@ cd sim
 cargo run --release
 ```
 
-![A leader that flies away, as seen by a moving observer](sim/images/flies-away-moving-observer.png)
+![A leader comes home from a fast trip and gives old answers](sim/images/playground.png)
 
 ## What still needs a person
 

@@ -37,7 +37,7 @@ fn fuzz(seed: u64, special: bool, mode: ReadMode) -> Scenario {
                 legs.extend([(t, u), (t + d, -u)]);
                 t += 2.0 * d;
             }
-            node.world = Worldline { x0: 3.0 * i as f64, legs };
+            node.world = Worldline::along_x(3.0 * i as f64, &legs);
         }
     }
     let pick = |r: &mut Rng| (r.f64() * n as f64) as usize;
@@ -265,7 +265,7 @@ fn lease_without_sticky_votes_is_caught() {
 #[test]
 fn a_read_that_is_older_than_another_read_is_caught() {
     // The write is committed and one read returns it, but its client has no answer yet.
-    let at = |t| Event { t, x: 0.0 };
+    let at = |t| Event::new(t, 0.0);
     let op = |is_read, inv, resp: Option<f64>, writes| Op { node: 0, is_read, inv: at(inv), resp: resp.map(at), index: writes, writes, by_lease: false };
     let run = |second| Run { ops: vec![op(false, 0.0, None, 1), op(true, 1.0, Some(2.0), 1), op(true, second, Some(second + 1.0), 0)], ..Run::default() };
     let (bad, good) = (run(3.0), run(1.5));
@@ -310,19 +310,19 @@ fn suggested_fixes_work() {
 #[test]
 fn physics_is_right() {
     // 0.6 c for 100 ms: 80 ms of proper time. Doppler factor 2.
-    let w = Worldline { x0: 0.0, legs: vec![(0.0, 0.6)] };
+    let w = Worldline::along_x(0.0, &[(0.0, 0.6)]);
     assert!((w.proper_time(100.0) - 80.0).abs() < 1e-9);
     assert!((doppler(0.6) - 2.0).abs() < 1e-12);
     // Light sent from x = 0 at t = 10 to a receiver at 0.6 t: arrives when t - 10 = 0.6 t.
-    assert!((w.light_arrival(Event { t: 10.0, x: 0.0 }) - 25.0).abs() < 1e-6);
+    assert!((w.light_arrival(Event::new(10.0, 0.0)) - 25.0).abs() < 1e-6);
     // Light just reaches x = 5 after 5 ms, in both directions, and not before.
     for x in [5.0, -5.0] {
-        let (p, q) = (Event { t: 1.0, x: 2.0 }, |t| Event { t, x: 2.0 + x });
+        let (p, q) = (Event::new(1.0, 2.0), |t| Event::new(t, 2.0 + x));
         assert!(Physics::Special.precedes(p, q(6.0)) && !Physics::Special.precedes(p, q(5.99)));
         assert!(Physics::Newtonian.precedes(p, q(1.0)) && !Physics::Newtonian.precedes(p, q(0.99)));
     }
     // A boost keeps the interval, and so the causal order.
-    let e = boost(Event { t: 5.0, x: 3.0 }, 0.5);
+    let e = boost(Event::new(5.0, 3.0), 0.5);
     assert!((e.t * e.t - e.x * e.x - 16.0).abs() < 1e-9);
     let c = Clock { rate: 1.0 };
     assert!((c.after(Physics::Special, &w, 0.0, 80.0) - 100.0).abs() < 1e-6);
@@ -338,4 +338,71 @@ fn observers_disagree_about_the_receding_leader() {
         r.newer(last).map(|w| boost(last.inv, beta).t - boost(w, beta).t).fold(f64::MIN, f64::max)
     };
     assert!(gap(0.0) < 0.0 && gap(0.5) > 0.0, "{} {}", gap(0.0), gap(0.5));
+}
+
+#[test]
+fn space_has_two_dimensions() {
+    let e = Event { t: 5.0, x: 3.0, y: -2.0 };
+    let square = |e: Event| e.t * e.t - e.x * e.x - e.y * e.y;
+    for u in [[0.5, 0.0], [0.0, -0.8], [0.4, 0.6], [0.0, 0.0]] {
+        let b = boost_along(e, u);
+        assert!((square(b) - square(e)).abs() < 1e-9);
+        let back = boost_along(b, [-u[0], -u[1]]);
+        assert!((back.t - e.t).abs() < 1e-9 && back.distance(e) < 1e-9);
+    }
+    let (a, b) = (boost(e, 0.5), boost_along(e, [0.5, 0.0]));
+    assert!((a.t - b.t).abs() < 1e-12 && a.distance(b) < 1e-12);
+    // Light meets a server that flies sideways, and the clock of that server runs slow.
+    let w = Worldline { x0: 3.0, y0: 0.0, legs: vec![(0.0, [0.0, 0.6])], round: 0.0 };
+    let t = w.light_arrival(Event::new(0.0, 0.0));
+    assert!((t - 3.75).abs() < 1e-6, "{t}");
+    assert!((w.proper_time(10.0) - 8.0).abs() < 1e-9);
+}
+
+/// The playground must show what its captions say.
+#[test]
+fn every_scene_shows_what_it_says() {
+    let list = scenes();
+    let runs: Vec<Run> = list.iter().map(|l| simulate(&l.scenario)).collect();
+    let count = |i: usize, v: Verdict| runs[i].count(Physics::Special, v);
+    for (i, r) in runs.iter().enumerate() { assert!(r.violations.is_empty(), "scene {}: {:?}", i + 1, r.violations); }
+    // Just Raft: one leader for the whole time.
+    assert_eq!(runs[0].leaders.len(), 1);
+    // The crash: a second leader, and S1 has caught up at the end.
+    assert!(runs[1].leaders.len() == 2 && runs[1].leaders[1].0 > 400.0);
+    assert!(runs[1].snapshot(0, 2000.0).commit > runs[1].snapshot(0, 390.0).commit + 3);
+    // Flying away: observers disagree, but no read is old for everyone.
+    assert!(count(2, Verdict::FrameDependent) > 0 && count(2, Verdict::Stale) == 0);
+    // The twin: old for everyone. Then its radio works again and it follows.
+    assert!(count(3, Verdict::Stale) > 0);
+    assert_eq!(runs[3].snapshot(0, 1500.0).role, Role::Follower);
+    // The shorter lease removes both.
+    for i in [2, 3] {
+        let mut s = list[i].scenario.clone();
+        s.config.lease_rule = LeaseRule::DriftAndDoppler;
+        s.config.beta_bound = pair_speed(&s.nodes, SAFE_SPEED);
+        let r = simulate(&s);
+        assert_eq!(r.count(Physics::Special, Verdict::Stale) + r.count(Physics::Special, Verdict::FrameDependent), 0);
+    }
+    // Satellites: one leader, slow clocks, and they stay on the circle.
+    let sat = &list[4].scenario;
+    assert_eq!(runs[4].leaders.len(), 1);
+    for n in &sat.nodes {
+        assert!((n.world.proper_time(1000.0) - 1000.0 / gamma(0.3)).abs() < 1e-6);
+        for t in [0.0, 333.0, 1999.0, 19_000.0] {
+            let e = n.world.at(t);
+            assert!((e.x.hypot(e.y) - RING).abs() < 0.2, "{e:?}");
+        }
+    }
+    // A satellite that leaves its circle was on the same circle before.
+    let (old, mut new) = (&sat.nodes[1].world, sat.nodes[1].world.clone());
+    new.turn(1500.0, [0.5, 0.0]);
+    for t in [0.0, 100.0, 777.0, 1499.0] { assert!(old.at(t).distance(new.at(t)) < 1e-6); }
+    assert!((new.at(1600.0).x - new.at(1500.0).x - 50.0).abs() < 1e-6);
+    // Scattering: the last leader loses its place in the end, and nobody follows it.
+    let mut s = list[5].scenario.clone();
+    s.duration = 6000.0;
+    let r = simulate(&s);
+    let leads = |t: f64| (0..5).any(|i| r.snapshot(i, t).role == Role::Leader);
+    assert!(leads(290.0) && r.leaders.len() == 1 && (1000..6000).step_by(10).all(|t| !leads(t as f64)));
 }
