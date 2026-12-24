@@ -86,7 +86,7 @@ pub const DEPART_AT: f64 = 300.0;
 /// The leader flies away from four voters at speed `beta`, and loses contact soon after.
 pub fn receding(beta: f64, rule: LeaseRule, seed: u64) -> Scenario {
     let mut s = Scenario { nodes: cluster(5, 8.0), config: base_config(), faults: vec![], seed, duration: 1000.0 };
-    s.nodes[0].world.legs = vec![(DEPART_AT, -beta)];
+    s.nodes[0].world = Worldline::along_x(0.0, &[(DEPART_AT, -beta)]);
     s.config.physics = Physics::Special;
     s.config.delay = (0.2, 1.0);
     s.config.sticky_votes = true;
@@ -103,7 +103,7 @@ pub fn receding(beta: f64, rule: LeaseRule, seed: u64) -> Scenario {
 /// voters. These runs meet the assumptions of Propositions 2 and 3 exactly.
 pub fn flyby(beta: f64, rule: LeaseRule, seed: u64) -> Scenario {
     let mut s = receding(beta, rule, seed);
-    s.nodes[0].world = Worldline { x0: beta * DEPART_AT, legs: vec![(0.0, -beta)] };
+    s.nodes[0].world = Worldline::along_x(beta * DEPART_AT, &[(0.0, -beta)]);
     for (i, n) in s.nodes.iter_mut().enumerate() {
         n.first_timeout = Some(if i == 0 { 100.0 } else { 450.0 });
     }
@@ -114,7 +114,7 @@ pub fn flyby(beta: f64, rule: LeaseRule, seed: u64) -> Scenario {
 pub fn returning(beta: f64, rule: LeaseRule, seed: u64) -> Scenario {
     let mut s = receding(beta, rule, seed);
     let half = 0.5 * T_MIN * gamma(beta);
-    s.nodes[0].world.legs = vec![(DEPART_AT, -beta), (DEPART_AT + half, beta), (DEPART_AT + 2.0 * half, 0.0)];
+    s.nodes[0].world = Worldline::along_x(0.0, &[(DEPART_AT, -beta), (DEPART_AT + half, beta), (DEPART_AT + 2.0 * half, 0.0)]);
     s
 }
 
@@ -136,8 +136,8 @@ pub fn tight(physics: Physics, rho: f64, beta: f64, path: Path, rule: LeaseRule,
         let half = 0.5 * T_MIN / (1.0 + rho);
         s.nodes[0].world = match path {
             // It passes the others just before the last heartbeat and moves away from then on.
-            Path::Inertial => Worldline { x0: beta * (cut - 4.0), legs: vec![(0.0, -beta)] },
-            Path::Returns => Worldline { x0: 0.0, legs: vec![(cut, -beta), (cut + half, beta), (cut + 2.0 * half, 0.0)] },
+            Path::Inertial => Worldline::along_x(beta * (cut - 4.0), &[(0.0, -beta)]),
+            Path::Returns => Worldline::along_x(0.0, &[(cut, -beta), (cut + half, beta), (cut + 2.0 * half, 0.0)]),
         };
     }
     let c = &mut s.config;
@@ -182,6 +182,106 @@ pub fn comeback(pre_vote: bool, seed: u64) -> Scenario {
     s.faults = vec![(300.0, Fault::Isolate(3)), (1300.0, Fault::Rejoin(3))];
     s
 }
+
+/// Radius of the ring of servers in the playground, in light-ms.
+pub const RING: f64 = 12.0;
+/// With the short lease, the playground does not throw servers faster than this.
+pub const SAFE_SPEED: f64 = 0.5;
+
+/// Where server `i` of `n` stands on the ring. The first one is at the top.
+pub fn on_ring(i: usize, n: usize) -> (f64, f64) {
+    let a = std::f64::consts::TAU * (i as f64 / n as f64 - 0.25);
+    (RING * a.cos(), RING * a.sin())
+}
+
+/// Five servers on a ring in space. Everything obeys special relativity, even when nobody moves.
+pub fn ring(seed: u64) -> Scenario {
+    let mut s = newtonian(5, 2000.0);
+    s.seed = seed;
+    for (i, n) in s.nodes.iter_mut().enumerate() {
+        (n.world.x0, n.world.y0) = on_ring(i, 5);
+    }
+    s.config.physics = Physics::Special;
+    s.config.delay = (0.2, 1.0);
+    s.config.sticky_votes = true;
+    s.config.write_every = 100.0;
+    s.config.read_every = 50.0;
+    s
+}
+
+/// The speed for the factor k when any two of the servers may be leader and voter: the two highest
+/// speeds, combined by the relativistic addition of velocities.
+pub fn pair_speed(nodes: &[NodeSpec], at_least: f64) -> f64 {
+    let mut v: Vec<f64> = nodes.iter().map(|n| n.world.max_speed().max(at_least)).collect();
+    v.sort_by(|a, b| b.total_cmp(a));
+    let (a, b) = (v[0], v.get(1).copied().unwrap_or(0.0));
+    (a + b) / (1.0 + a * b)
+}
+
+/// The scenes of the playground.
+pub fn scenes() -> Vec<Lesson> {
+    let scene = |title, idea, watch, scenario, start| Lesson { chapter: "Playground", title, idea, watch, scenario, start };
+
+    let mut crash = ring(7);
+    crash.faults = vec![(400.0, Fault::Crash(0)), (1000.0, Fault::Restart(0))];
+
+    // The leader leaves and its radio fails, so nobody can tell it that it was replaced.
+    let mut away = ring(5);
+    away.config.read_mode = ReadMode::Lease;
+    away.config.read_every = 6.0;
+    away.config.write_every = 25.0;
+    away.config.heartbeat = 20.0;
+    away.nodes[0].world.legs = vec![(DEPART_AT, [0.0, -0.8])];
+    away.faults = vec![(DEPART_AT, Fault::Isolate(0))];
+
+    let mut twin = away.clone();
+    // Home again after 110 ms on its own clock, before the lease of 150 ms ends.
+    let half = 0.5 * 110.0 * gamma(0.9);
+    let back = DEPART_AT + 2.0 * half;
+    twin.nodes[0].world.legs = vec![(DEPART_AT, [0.0, -0.9]), (DEPART_AT + half, [0.0, 0.9]), (back, [0.0; 2])];
+    twin.faults.push((back + 60.0, Fault::Rejoin(0)));
+
+    // Each server flies along a polygon with 24 sides, which is close to a circle.
+    let mut orbit = ring(7);
+    let (sides, v) = (24, 0.3);
+    let side = 2.0 * RING * (std::f64::consts::PI / sides as f64).sin();
+    for (i, n) in orbit.nodes.iter_mut().enumerate() {
+        let a = std::f64::consts::TAU * (i as f64 / 5.0 - 0.25);
+        let turn = std::f64::consts::TAU / sides as f64;
+        n.world.round = sides as f64 * side / v;
+        n.world.legs = (0..sides)
+            .map(|k| {
+                let d = a + (k as f64 + 0.5) * turn + 0.5 * std::f64::consts::PI;
+                (k as f64 * side / v, [v * d.cos(), v * d.sin()])
+            })
+            .collect();
+    }
+
+    let mut scatter = ring(7);
+    scatter.config.check_quorum = true;
+    for (i, n) in scatter.nodes.iter_mut().enumerate() {
+        let (x, y) = on_ring(i, 5);
+        n.world.legs = vec![(DEPART_AT, [0.7 * x / RING, 0.7 * y / RING])];
+    }
+
+    vec![
+        scene("Just Raft", "Five computers in space. One leads, the others copy its log.",
+              "Watch the ring around each computer run down and refill. Then grab a computer and throw it!", ring(7), 0.0),
+        scene("The leader crashes", "S1 breaks at 400 ms. The others notice only because its heartbeats stop.",
+              "The first ring to run out calls an election. S1 comes back later and catches up.", crash, 330.0),
+        scene("The leader flies away", "S1 leaves at 80% of light speed and its radio breaks. It still trusts its lease, so it keeps answering reads.",
+              "Yellow answers: some observers call them fresh and others call them old. Choose the shorter lease to get rid of them.", away, 250.0),
+        scene("There and back again", "The twin paradox. S1 flies out and back at 90% of light speed, so less time passes on its clock.",
+              "It returns with a lease that looks valid, but a new leader has already written. Red answers are old for everyone.", twin, 250.0),
+        scene("Satellites", "All five circle at 30% of light speed and Raft keeps working.",
+              "Messages are aimed at where the receiver will be. Compare the clocks with the time below.", orbit, 0.0),
+        scene("Everybody scatters", "All five fly apart at 70% of light speed.",
+              "Every message needs longer than the one before. S1 notices that it lost its majority and steps down. After that, no candidate gets its votes in time.", scatter, 250.0),
+    ]
+}
+
+/// The playground stops here. A scene that is watched for long is extended up to this time.
+pub const MAX_SCENE: f64 = 20_000.0;
 
 pub fn lessons() -> Vec<Lesson> {
     let mut crash = newtonian(5, 1400.0);

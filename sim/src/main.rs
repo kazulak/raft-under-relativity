@@ -1,11 +1,14 @@
 //! The interactive viewer. Run with `cargo run --release`.
 //!
-//! `--shot FILE --lesson N --time T --observer B` saves one picture and exits.
+//! `--shot FILE --lesson N --time T --observer B` saves one picture and exits. `--scene N` opens a scene
+//! of the playground, `--live` shows a lesson in the live view, and `--ride N` rides along with server N.
 
 use eframe::egui::*;
-use raft_spacetime::physics::{Event, Physics, boost, doppler, gamma};
+use raft_spacetime::physics::{Clock, Event, Physics, boost, doppler, gamma};
 use raft_spacetime::sim::{Fault, Kind, LeaseRule, ReadMode, Role, Run, Scenario, Snapshot, Verdict, simulate};
-use raft_spacetime::lessons::{Lesson, lessons, receding, returning};
+use raft_spacetime::lessons::{Lesson, lessons, receding, returning, scenes};
+
+mod live;
 
 const SURFACE: Color32 = Color32::from_rgb(0x19, 0x19, 0x19);
 const PANEL: Color32 = Color32::from_rgb(0x21, 0x21, 0x21);
@@ -34,6 +37,7 @@ struct Viewer {
     observer: f64,
     show_acks: bool,
     shot: Option<Shot>,
+    live: live::Live,
 }
 
 fn verdicts(s: &Scenario, run: &Run) -> Vec<Verdict> {
@@ -42,12 +46,12 @@ fn verdicts(s: &Scenario, run: &Run) -> Vec<Verdict> {
 
 impl Viewer {
     fn new(lesson: usize) -> Self {
-        let lessons = lessons();
+        let lessons: Vec<Lesson> = scenes().into_iter().chain(lessons()).collect();
         let s = lessons[lesson].scenario.clone();
         let run = simulate(&s);
         let mut v = Self {
             verdicts: verdicts(&s, &run), now: 0.0, playing: true, speed: 60.0, window: 420.0, observer: 0.0,
-            show_acks: true, shot: None, current: lesson, s, run, lessons,
+            show_acks: true, shot: None, live: live::Live::default(), current: lesson, s, run, lessons,
         };
         v.open(lesson);
         v
@@ -59,7 +63,11 @@ impl Viewer {
         self.now = self.lessons[i].start;
         self.observer = 0.0;
         self.window = if self.s.nodes.last().unwrap().world.x0 > 300.0 { 900.0 } else { 420.0 };
-        self.playing = false;
+        // The playground plays at once, a little slower than the lessons.
+        let scene = self.is_scene();
+        self.playing = scene;
+        self.speed = if scene { 40.0 } else { 60.0 };
+        self.live = live::Live { on: scene || self.live.on, ..Default::default() };
         self.rerun();
     }
 
@@ -87,7 +95,7 @@ struct View { rect: Rect, now_x: f32, scale: (f64, f64), mid: f64, pivot: Event,
 impl View {
     /// Coordinates for the observer, relative to the pivot event.
     fn frame(&self, e: Event) -> Event {
-        boost(Event { t: e.t - self.pivot.t, x: e.x - self.pivot.x }, self.beta)
+        boost(Event::new(e.t - self.pivot.t, e.x - self.pivot.x), self.beta)
     }
     fn pos(&self, e: Event) -> Pos2 {
         let f = self.frame(e);
@@ -334,7 +342,7 @@ impl Viewer {
                 let len = 4000.0;
                 let (a, b) = (v.pos(r), v.pos(w));
                 for (dt, dx) in [(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
-                    let far = v.pos(Event { t: r.t + dt * len, x: r.x + dx * len });
+                    let far = v.pos(Event::new(r.t + dt * len, r.x + dx * len));
                     clip.extend(Shape::dashed_line(&[a, far], Stroke::new(1.0, mix(AMBER, 0.65)), 5.0, 4.0));
                 }
                 for q in [a, b] { clip.circle_stroke(q, 11.0, Stroke::new(1.5, AMBER)); }
@@ -507,11 +515,16 @@ impl Viewer {
 }
 
 impl eframe::App for Viewer {
-    fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) { self.page(ui) }
+}
+
+impl Viewer {
+    fn page(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         if ctx.input(|i| i.key_pressed(Key::Space)) { self.playing = !self.playing; }
         let nudge = ctx.input(|i| i.key_pressed(Key::ArrowRight) as i32 - i.key_pressed(Key::ArrowLeft) as i32);
         self.now += 10.0 * nudge as f64;
+        self.extend();
         if self.playing {
             self.now += ctx.input(|i| i.stable_dt as f64).min(0.1) * self.speed;
             if self.now >= self.s.duration { self.playing = false; }
@@ -529,7 +542,7 @@ impl eframe::App for Viewer {
                     ui.add_space(12.0);
                     ui.label(RichText::new(chapter).size(12.0).color(DIM));
                 }
-                if ui.add(Button::selectable(self.current == i, RichText::new(format!("{}. {}", i + 1, self.lessons[i].title))).min_size(vec2(184.0, 24.0))).clicked() {
+                if ui.add(Button::selectable(self.current == i, RichText::new(if chapter == "Playground" { self.lessons[i].title.to_string() } else { format!("{}. {}", i + 1 - scenes().len(), self.lessons[i].title) })).min_size(vec2(184.0, 24.0))).clicked() {
                     self.open(i);
                 }
             }
@@ -538,21 +551,31 @@ impl eframe::App for Viewer {
             });
         });
         Panel::right("settings").exact_size(272.0).resizable(false).frame(pad(PANEL)).show(ui, |ui| {
-            ui.label(RichText::new("Change the assumptions").size(15.0).strong().color(INK));
-            ScrollArea::vertical().show(ui, |ui| self.settings(ui));
+            let scene = self.is_scene();
+            ui.label(RichText::new(if scene { "Play" } else { "Change the assumptions" }).size(15.0).strong().color(INK));
+            ScrollArea::vertical().show(ui, |ui| if scene { self.toys(ui) } else { self.settings(ui) });
         });
         CentralPanel::default().frame(pad(Color32::from_rgb(0x12, 0x12, 0x12))).show(ui, |ui| {
             let special = self.s.config.physics == Physics::Special;
             let l = &self.lessons[self.current];
-            ui.label(RichText::new(l.title).size(21.0).strong().color(INK));
+            let scene = self.is_scene();
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(l.title).size(21.0).strong().color(INK));
+                if !scene {
+                    ui.add_space(16.0);
+                    ui.selectable_value(&mut self.live.on, true, "Live");
+                    ui.selectable_value(&mut self.live.on, false, "Diagram");
+                }
+            });
             ui.label(RichText::new(l.idea).size(14.0).color(INK));
             ui.label(RichText::new(l.watch).size(14.0).color(DIM));
             ui.add_space(4.0);
-            legend(ui, self.s.config.read_mode == ReadMode::Lease, special);
+            let live = self.live.on;
+            if live { self.live_legend(ui) } else { legend(ui, self.s.config.read_mode == ReadMode::Lease, special) }
 
-            let below = 24.0 * self.s.nodes.len() as f32 + if special { 165.0 } else { 135.0 };
+            let below = if live { 34.0 } else { 24.0 * self.s.nodes.len() as f32 + if special { 165.0 } else { 135.0 } };
             let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), (ui.available_height() - below).max(160.0)), Sense::hover());
-            self.diagram(ui, rect);
+            if live { self.stage(ui, rect) } else { self.diagram(ui, rect) }
 
             ui.horizontal(|ui| {
                 if ui.add_sized([64.0, 24.0], Button::new(if self.playing { "Pause" } else { "Play" })).clicked() {
@@ -564,6 +587,7 @@ impl eframe::App for Viewer {
                 ui.spacing_mut().slider_width = 80.0;
                 ui.add(Slider::new(&mut self.speed, 5.0..=400.0).logarithmic(true).fixed_decimals(0).text("ms per second"));
             });
+            if live { return; }
             if special {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().slider_width = 220.0;
@@ -618,11 +642,18 @@ fn main() -> eframe::Result {
     let args: Vec<String> = std::env::args().collect();
     let get = |k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).cloned();
     let num = |k: &str| get(k).and_then(|v| v.parse::<f64>().ok());
-    let lesson = (num("--lesson").unwrap_or(1.0) as usize).clamp(1, lessons().len()) - 1;
-    let mut v = Viewer::new(lesson);
+    let first = scenes().len();
+    let page = match num("--lesson") {
+        Some(l) => first + (l as usize).clamp(1, lessons().len()) - 1,
+        None => (num("--scene").unwrap_or(1.0) as usize).clamp(1, first) - 1,
+    };
+    let mut v = Viewer::new(page);
+    v.live.on |= args.iter().any(|a| a == "--live");
+    v.live.ride = num("--ride").map(|i| (i as usize).clamp(1, v.s.nodes.len()) - 1);
     if let Some(t) = num("--time") { v.now = t; }
     if let Some(b) = num("--observer") { v.observer = b.clamp(-0.9, 0.9); }
     v.shot = get("--shot").map(|path| Shot { path, frames: 0 });
+    v.playing &= v.shot.is_none();
     let options = eframe::NativeOptions { viewport: ViewportBuilder::default().with_inner_size([1440.0, 900.0]).with_min_inner_size([1000.0, 640.0]), ..Default::default() };
     eframe::run_native("Raft in spacetime", options, Box::new(move |cc| {
         cc.egui_ctx.set_theme(Theme::Dark);

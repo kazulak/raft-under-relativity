@@ -4,7 +4,7 @@ An interactive way to learn Raft, and to see what changes as its assumptions cha
 relativity. It is a small Raft simulator in Rust with a viewer and a set of experiments. It was written by
 Claude Code (Claude Opus 5.6) as part of an AI-driven study.
 
-![The leader flies away](images/flies-away.png)
+![A leader comes home from a fast trip and gives old answers](images/playground.png)
 
 ## Run it
 
@@ -13,8 +13,33 @@ You need [Rust](https://rustup.rs). From this folder:
 ```
 cargo run --release                                                  # the viewer
 cargo run --release --no-default-features --bin experiments          # about 25 s; writes results/
-cargo test --release --no-default-features --test safety             # about 25 s
+cargo test --release                                                 # about 50 s
 ```
+
+If PowerShell cannot find `cargo`, use `& "$env:USERPROFILE\.cargo\bin\cargo.exe" run --release`.
+
+## Playground
+
+The viewer opens here. You see the computers themselves, in space, and the messages that travel between them.
+
+- **Grab a computer and throw it.** The longer the arrow, the faster it flies, up to 95% of light speed.
+- **Break things.** Crash a computer or switch off its radio, and watch the others notice.
+- **Ride along.** Choose a computer under "Who is watching?". It then stands still, all others fly, and *their* clocks are the slow ones.
+
+The ring around a computer is the time until it calls an election. Each heartbeat refills it. A green ring around the leader is its lease.
+Numbered blocks are log entries: the number is the term, and a solid block is known to be committed.
+
+| Scene | What it shows |
+|---|---|
+| Just Raft | One leader, and heartbeats that keep the others calm |
+| The leader crashes | An election, and a computer that catches up |
+| The leader flies away | Answers that are fresh for some observers and old for others |
+| There and back again | The twin paradox: answers that are old for everyone |
+| Satellites | Raft works while everyone circles at 30% of light speed |
+| Everybody scatters | Messages take longer and longer, until nobody can win an election |
+
+Positions, speeds, clocks and messages come from the simulator, and flying computers are shortened as relativity says. Only the size of the computers is invented, and their faces.
+Every lesson below can also be watched this way: choose "Live" or "Diagram" next to its title.
 
 ## Lessons
 
@@ -33,7 +58,9 @@ cargo test --release --no-default-features --test safety             # about 25 
 | 11 | The Doppler factor | The shorter lease that satisfies every observer |
 | 12 | The twin paradox | A leader that turns back can serve reads that are stale for everyone, unless its lease also allows for its own time dilation |
 
-Time runs to the right. In lessons 9 to 12 light travels at 45 degrees. Every lesson can be changed on the right-hand side:
+![The leader flies away](images/flies-away.png)
+
+In the diagram, time runs to the right. In lessons 9 to 12 light travels at 45 degrees. Every lesson can be changed on the right-hand side:
 read method, lease rule, timeouts, message loss, clock error, speed, and crashes or cuts at the current time. The
 observer's speed slider redraws the same events for someone who is moving.
 
@@ -45,7 +72,7 @@ Leader election with the log check, log replication and repair, the rule that a 
 term by counting, PreVote, sticky votes, CheckQuorum, ReadIndex and lease reads, crashes with saved state,
 message loss and cuts. Membership changes, snapshots and leadership transfer are not simulated.
 
-Space has one dimension. With special relativity, messages travel at light speed plus a small processing delay, and clocks
+Space has two dimensions; the lessons and experiments use one of them. With special relativity, messages travel at light speed plus a small processing delay, and clocks
 measure proper time along each server's path. There is no gravity. A read is judged only by which events a signal could
 connect, never by a global clock.
 
