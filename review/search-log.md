@@ -132,3 +132,18 @@ The reference lists of the works added here were not followed, except for one le
 full text and is cited as background.
 
 Decisions in this update were made by one AI agent. The author has not yet reviewed them.
+
+## 5. Ordered broadcasts, 2026-12-24
+
+The author asked how relativity affects the hierarchy of ordered broadcasts. Its source, Hadzilacos and Toueg (`hadzilacos1994`, TR 94-1425), was read in part from the authors' public
+archive at the University of Toronto: Sections 3.3 to 3.9 with Figure 1, and Section 7.2. It is cited as background, not as an included study.
+
+Three searches looked for earlier work that combines this hierarchy with relativity.
+
+| Source | Query | Records | Result |
+|---|---|---|---|
+| Web search | `atomic broadcast causal broadcast total order special relativity light cone hierarchy distributed computing real-time order` | 10 | none on relativity |
+| alphaXiv | "Papers on how special relativity affects message ordering guarantees such as FIFO, causal and total order broadcast" | 15 | `trencseni2026b` and `aeini2026`, both included already |
+| alphaXiv | "Which ordering or consistency guarantees of distributed systems depend on real time, and which stay the same for all relativistic observers?" | 10 | the same two and `landers2026`, included already |
+
+The results were judged by title and summary only and not screened as new records, so the counts in sections 3 and 4 are unchanged. Three searches cannot show that no such work exists.

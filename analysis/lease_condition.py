@@ -1,4 +1,4 @@
-"""Numerical check of the lease condition in Section 7 of the paper. No dependencies.
+"""Numerical check of the lease condition in Appendix A of the paper. No dependencies.
 
 Setting: Minkowski spacetime, c = 1, ideal clocks. The leader L sends a heartbeat at A, the
 origin. A voter V receives it at B, at or inside the future light cone of A, restarts its election

@@ -1,6 +1,6 @@
 # Lean proofs of the lease condition
 
-Machine-checked versions of Theorem 1 and Propositions 2 and 3 of the [paper](../paper/main.pdf) (Section 7), in Lean 4.34.1 with
+Machine-checked versions of Theorem 1 and Propositions 2 and 3 of the [paper](../paper/main.pdf) (Appendix A), in Lean 4.34.1 with
 Mathlib. Written by Claude Code (Claude Opus 5.6) as part of an AI-driven study.
 
 ## Check them
