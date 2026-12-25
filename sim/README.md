@@ -23,6 +23,8 @@ If PowerShell cannot find `cargo`, use `& "$env:USERPROFILE\.cargo\bin\cargo.exe
 The viewer opens here. You see the computers themselves, in space, and the messages that travel between them.
 
 - **Grab a computer and throw it.** The longer the arrow, the faster it flies, up to 95% of light speed.
+- **Add computers.** Choose from 3 to 9. The size of the majority changes, so the scene starts again.
+- **Slow down or speed up.** Use "Slower" and "Faster" below the picture, or the up and down keys: from 1/16 of the usual speed to 8 times.
 - **Break things.** Crash a computer or switch off its radio, and watch the others notice.
 - **Ride along.** Choose a computer under "Who is watching?". It then stands still, all others fly, and *their* clocks are the slow ones.
 
@@ -39,6 +41,7 @@ Numbered blocks are log entries: the number is the term, and a solid block is kn
 | Everybody scatters | Messages take longer and longer, until nobody can win an election |
 
 Positions, speeds, clocks and messages come from the simulator, and flying computers are shortened as relativity says. Only the size of the computers is invented, and their faces.
+Two scenes, "The leader flies away" and "There and back again", use a random seed that was chosen for each number of computers so that the effect shows. With many other seeds it does not.
 Every lesson below can also be watched this way: choose "Live" or "Diagram" next to its title.
 
 ## Lessons
@@ -64,7 +67,7 @@ In the diagram, time runs to the right. In lessons 9 to 12 light travels at 45 d
 read method, lease rule, timeouts, message loss, clock error, speed, and crashes or cuts at the current time. The
 observer's speed slider redraws the same events for someone who is moving.
 
-Space plays and pauses, and the arrow keys step by 10 ms. Hover over a message, a read or a log entry to see what it is.
+Space plays and pauses, the left and right keys step by 10 ms, and the up and down keys change the speed. Hover over a message, a read or a log entry to see what it is.
 
 ## What is simulated
 

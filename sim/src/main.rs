@@ -1,12 +1,13 @@
 //! The interactive viewer. Run with `cargo run --release`.
 //!
 //! `--shot FILE --lesson N --time T --observer B` saves one picture and exits. `--scene N` opens a scene
-//! of the playground, `--live` shows a lesson in the live view, and `--ride N` rides along with server N.
+//! of the playground, `--live` shows a lesson in the live view, `--ride N` rides along with server N,
+//! and `--computers N` sets how many computers the playground has.
 
 use eframe::egui::*;
 use raft_spacetime::physics::{Clock, Event, Physics, boost, doppler, gamma};
 use raft_spacetime::sim::{Fault, Kind, LeaseRule, ReadMode, Role, Run, Scenario, Snapshot, Verdict, simulate};
-use raft_spacetime::lessons::{Lesson, lessons, receding, returning, scenes};
+use raft_spacetime::lessons::{Lesson, lessons, receding, returning, scenes_with, COMPUTERS};
 
 mod live;
 
@@ -32,7 +33,10 @@ struct Viewer {
     verdicts: Vec<Verdict>,
     now: f64,
     playing: bool,
-    speed: f64,
+    /// Playing speed, as a multiple of the usual one. It stays the same when another page opens.
+    pace: f64,
+    /// How many computers the playground has.
+    count: usize,
     window: f64,
     observer: f64,
     show_acks: bool,
@@ -46,11 +50,11 @@ fn verdicts(s: &Scenario, run: &Run) -> Vec<Verdict> {
 
 impl Viewer {
     fn new(lesson: usize) -> Self {
-        let lessons: Vec<Lesson> = scenes().into_iter().chain(lessons()).collect();
+        let lessons: Vec<Lesson> = scenes_with(5).into_iter().chain(lessons()).collect();
         let s = lessons[lesson].scenario.clone();
         let run = simulate(&s);
         let mut v = Self {
-            verdicts: verdicts(&s, &run), now: 0.0, playing: true, speed: 60.0, window: 420.0, observer: 0.0,
+            verdicts: verdicts(&s, &run), now: 0.0, playing: true, pace: 1.0, count: 5, window: 420.0, observer: 0.0,
             show_acks: true, shot: None, live: live::Live::default(), current: lesson, s, run, lessons,
         };
         v.open(lesson);
@@ -63,13 +67,18 @@ impl Viewer {
         self.now = self.lessons[i].start;
         self.observer = 0.0;
         self.window = if self.s.nodes.last().unwrap().world.x0 > 300.0 { 900.0 } else { 420.0 };
-        // The playground plays at once, a little slower than the lessons.
+        // The playground plays at once.
         let scene = self.is_scene();
         self.playing = scene;
-        self.speed = if scene { 40.0 } else { 60.0 };
         self.live = live::Live { on: scene || self.live.on, ..Default::default() };
         self.rerun();
     }
+
+    /// Simulated milliseconds per second of watching. The playground is a little slower than the lessons.
+    fn speed(&self) -> f64 { self.pace * if self.is_scene() { 40.0 } else { 60.0 } }
+
+    /// Twice as fast, or half as fast.
+    fn change_pace(&mut self, by: f64) { self.pace = (self.pace * by).clamp(1.0 / 16.0, 8.0); }
 
     fn rerun(&mut self) {
         self.run = simulate(&self.s);
@@ -524,9 +533,11 @@ impl Viewer {
         if ctx.input(|i| i.key_pressed(Key::Space)) { self.playing = !self.playing; }
         let nudge = ctx.input(|i| i.key_pressed(Key::ArrowRight) as i32 - i.key_pressed(Key::ArrowLeft) as i32);
         self.now += 10.0 * nudge as f64;
+        if ctx.input(|i| i.key_pressed(Key::ArrowUp)) { self.change_pace(2.0); }
+        if ctx.input(|i| i.key_pressed(Key::ArrowDown)) { self.change_pace(0.5); }
         self.extend();
         if self.playing {
-            self.now += ctx.input(|i| i.stable_dt as f64).min(0.1) * self.speed;
+            self.now += ctx.input(|i| i.stable_dt as f64).min(0.1) * self.speed();
             if self.now >= self.s.duration { self.playing = false; }
             ctx.request_repaint();
         }
@@ -542,12 +553,12 @@ impl Viewer {
                     ui.add_space(12.0);
                     ui.label(RichText::new(chapter).size(12.0).color(DIM));
                 }
-                if ui.add(Button::selectable(self.current == i, RichText::new(if chapter == "Playground" { self.lessons[i].title.to_string() } else { format!("{}. {}", i + 1 - scenes().len(), self.lessons[i].title) })).min_size(vec2(184.0, 24.0))).clicked() {
+                if ui.add(Button::selectable(self.current == i, RichText::new(if chapter == "Playground" { self.lessons[i].title.to_string() } else { format!("{}. {}", i + 1 - self.scene_count(), self.lessons[i].title) })).min_size(vec2(184.0, 24.0))).clicked() {
                     self.open(i);
                 }
             }
             ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
-                ui.label(RichText::new("AI-written, part of an AI-driven study. Space plays, arrows step.").size(11.0).color(DIM));
+                ui.label(RichText::new("AI-written, part of an AI-driven study. Space plays, left and right step, up and down change the speed.").size(11.0).color(DIM));
             });
         });
         Panel::right("settings").exact_size(272.0).resizable(false).frame(pad(PANEL)).show(ui, |ui| {
@@ -583,9 +594,14 @@ impl Viewer {
                     self.playing = !self.playing;
                 }
                 ui.spacing_mut().slider_width = (ui.available_width() - 400.0).max(100.0);
-                ui.add(Slider::new(&mut self.now, 0.0..=self.s.duration).suffix(" ms").fixed_decimals(0));
-                ui.spacing_mut().slider_width = 80.0;
-                ui.add(Slider::new(&mut self.speed, 5.0..=400.0).logarithmic(true).fixed_decimals(0).text("ms per second"));
+                // The slider rounds its value in every frame. On the clock itself, that would stop a slow film.
+                let mut t = self.now.round();
+                if ui.add(Slider::new(&mut t, 0.0..=self.s.duration).suffix(" ms").fixed_decimals(0)).changed() { self.now = t; }
+                if ui.add_enabled(self.pace > 1.0 / 16.0, Button::new("Slower").min_size(vec2(60.0, 24.0))).clicked() { self.change_pace(0.5); }
+                let words = if self.pace < 1.0 { format!("1/{:.0} speed", 1.0 / self.pace) } else { format!("{:.0}x speed", self.pace) };
+                if ui.add_sized([78.0, 24.0], Button::new(RichText::new(words).color(INK)).frame(false))
+                    .on_hover_text(format!("1 second here is {:.1} ms there. Click for the usual speed.", self.speed())).clicked() { self.pace = 1.0; }
+                if ui.add_enabled(self.pace < 8.0, Button::new("Faster").min_size(vec2(60.0, 24.0))).clicked() { self.change_pace(2.0); }
             });
             if live { return; }
             if special {
@@ -642,12 +658,13 @@ fn main() -> eframe::Result {
     let args: Vec<String> = std::env::args().collect();
     let get = |k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).cloned();
     let num = |k: &str| get(k).and_then(|v| v.parse::<f64>().ok());
-    let first = scenes().len();
+    let first = scenes_with(5).len();
     let page = match num("--lesson") {
         Some(l) => first + (l as usize).clamp(1, lessons().len()) - 1,
         None => (num("--scene").unwrap_or(1.0) as usize).clamp(1, first) - 1,
     };
     let mut v = Viewer::new(page);
+    if let Some(n) = num("--computers") { v.set_count(n as usize); }
     v.live.on |= args.iter().any(|a| a == "--live");
     v.live.ride = num("--ride").map(|i| (i as usize).clamp(1, v.s.nodes.len()) - 1);
     if let Some(t) = num("--time") { v.now = t; }
